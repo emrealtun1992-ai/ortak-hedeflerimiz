@@ -54,13 +54,14 @@ tr:last-child td{border-bottom:0}
 .tag.ok{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--line)}.dot.on{background:var(--done)}
 .tbl{padding:4px 6px;overflow-x:auto}
-@media (max-width:640px){.hide-s{display:none}header h1{flex-basis:100%}header a,header button{padding:6px 12px;font-size:13px}}
+@media (max-width:640px){.hide-s{display:none}.show-s{display:inline-block!important}.who{align-items:flex-start}header h1{flex-basis:100%}header a,header button{padding:6px 12px;font-size:13px}}
 .note{color:var(--mute);font-size:13px;margin:14px 4px}
 .login{max-width:400px;margin:30px auto}
 .login label{display:block;font-weight:700;font-size:14px;margin-top:12px}
 .login input{width:100%;margin-top:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font:inherit}
 .login button{width:100%;margin-top:16px;border:0;border-radius:14px;padding:13px;background:var(--band);color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .err{color:#e11d48;font-weight:700;font-size:14px;margin-top:10px}
+.show-s{display:none}.who .del{margin-left:auto;flex:none}
 .del{border:0;background:color-mix(in srgb,#e11d48 10%,transparent);color:#e11d48;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
 .chip.tg{border-style:dashed}.chip.tg.on{border-style:solid}
 dialog{border:0;border-radius:22px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -156,6 +157,7 @@ function render(){
   main.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;main.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));table()});
   table();
 }
+const delBtn=(x,c)=>x.me||x.adm?'':`<button type="button" class="del${c}" data-del="${esc(x.id)}" title="Hesabı sil" aria-label="${esc(x.name||'İsimsiz')} hesabını sil">🗑</button>`;
 const isEmpty=x=>(!x.name||x.name==='İsimsiz')&&!x.tasks&&!x.goals&&!x.email;
 function askDel(x){
   const strong=!!x.email||x.gs>1;
@@ -177,9 +179,9 @@ function table(){
     if(hideEmpty&&isEmpty(x))return false;
     if(filter==='mail'&&!x.email)return false;if(filter==='nomail'&&x.email)return false;
     return !ql||(x.name||'').toLocaleLowerCase('tr').includes(ql)||(x.email||'').toLowerCase().includes(ql)});
-  $('tbl').innerHTML=rows.length?`<table><thead><tr><th>Kişi</th><th>Son görülme</th><th class="n">Görev</th><th class="n hide-s">Hedef</th><th class="hide-s">Grup</th><th class="hide-s">Bildirim</th><th class="hide-s">Katıldı</th><th></th></tr></thead><tbody>
-  ${rows.map(x=>{const on=x.la&&Date.now()-new Date(x.la)<864e5;return `<tr><td><div class="who"><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small></div></div></td>
-  <td><span class="dot${on?' on':''}"></span>${esc(ago(x.la))}</td><td class="n">${x.tasks}</td><td class="n hide-s">${x.goals}</td><td class="hide-s">${x.gs?(x.gs>1?x.gs+' kişi':'Tek'):'<span class="tag">Henüz başlamadı</span>'}</td><td class="hide-s">${x.push?'<span class="tag ok">Açık</span>':'<span class="tag">Kapalı</span>'}</td><td class="hide-s">${esc(dt(x.ca))}</td><td>${x.me||x.adm?'<span class="tag">Siz</span>':`<button type="button" class="del" data-del="${esc(x.id)}" title="Hesabı sil" aria-label="${esc(x.name||'İsimsiz')} hesabını sil">🗑</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Bu filtreye uyan kişi yok.</p>';
+  $('tbl').innerHTML=rows.length?`<table><thead><tr><th>Kişi</th><th>Son görülme</th><th class="n">Görev</th><th class="n hide-s">Hedef</th><th class="hide-s">Grup</th><th class="hide-s">Bildirim</th><th class="hide-s">Katıldı</th><th class="hide-s"></th></tr></thead><tbody>
+  ${rows.map(x=>{const on=x.la&&Date.now()-new Date(x.la)<864e5;return `<tr><td><div class="who"><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small></div>${delBtn(x,' show-s')}</div></td>
+  <td><span class="dot${on?' on':''}"></span>${esc(ago(x.la))}</td><td class="n">${x.tasks}</td><td class="n hide-s">${x.goals}</td><td class="hide-s">${x.gs?(x.gs>1?x.gs+' kişi':'Tek'):'<span class="tag">Henüz başlamadı</span>'}</td><td class="hide-s">${x.push?'<span class="tag ok">Açık</span>':'<span class="tag">Kapalı</span>'}</td><td class="hide-s">${esc(dt(x.ca))}</td><td class="hide-s">${x.me||x.adm?'<span class="tag">Siz</span>':delBtn(x,'')}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Bu filtreye uyan kişi yok.</p>';
   $('tbl').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>askDel(data.list.find(x=>x.id===b.dataset.del)));
 }
 $('reload').onclick=load;
