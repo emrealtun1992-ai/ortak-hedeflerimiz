@@ -101,6 +101,7 @@
     get group() { return group; },
     async init() {
       if (cloud) { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } }); }
+      if (group && cloud && !group.code) { LS.del('rutin.group'); group = null; } // yerel denemeden kalan grup
       if (!group) return false;
       data = LS.get(cacheKey()) || {};
       if (!cloud) { synced = true; return true; }
