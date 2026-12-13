@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     // Pazartesi seçildiyse biten haftanın raporu, diğer günlerde bu haftanın durumu
     const mW = dueW ? build(items, s.person, Number(wd) === 0 ? { ...L, weekKey: prevWeek(L.weekKey) } : L, true) : null;
     for (const m of [mD, mW].filter(Boolean)) {
-      try { await webpush.sendNotification(s.sub, JSON.stringify({ ...m, url: "./#rapor" }), { TTL: 6 * 3600 }); sent++; }
+      try { await webpush.sendNotification(s.sub, JSON.stringify({ ...m, url: "./#rapor" }), { TTL: 6 * 3600, urgency: "high" }); sent++; }
       catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
     }
     const upd: Record<string, string> = {};

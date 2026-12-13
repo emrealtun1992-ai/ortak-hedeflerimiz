@@ -95,6 +95,47 @@
     },
   };
 
+  // ---- Ek gruplar: kişi ana grubunun dışında başka gruplara da girebilir (yalnızca ortak hedefler için) ----
+  const ext = {}; const extSubs = new Set();
+  const extEmit = () => { for (const f of extSubs) { try { f(); } catch (e) { console.error(e); } } };
+  async function extFetch(gid) {
+    const { data: rows, error } = await sb.from('items').select('col,id,data').eq('group_id', gid).in('col', ['goals', 'settings']);
+    if (error) throw error; const d = {}; for (const r of rows) (d[r.col] = d[r.col] || {})[r.id] = r.data;
+    if (ext[gid]) { ext[gid].data = d; LS.set('rutin.ext.' + gid, d); extEmit(); }
+  }
+  function extListen(gid) {
+    const e = ext[gid]; if (!e || e.ch) return;
+    e.ch = sb.channel('x-' + gid).on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: 'group_id=eq.' + gid }, () => extFetch(gid).catch(() => {})).subscribe();
+  }
+  async function extWrite(gid, col, id, value) {
+    const e = ext[gid]; if (!e) throw { code: 'unavailable', message: 'grup yok' };
+    const before = e.data[col] && e.data[col][id];
+    if (value === null) { if (e.data[col]) delete e.data[col][id]; } else (e.data[col] = e.data[col] || {})[id] = clone(value);
+    extEmit();
+    const q = value === null ? sb.from('items').delete().eq('group_id', gid).eq('col', col).eq('id', id)
+      : sb.from('items').upsert({ group_id: gid, col, id, data: value, updated_at: new Date().toISOString() });
+    const { error } = await q;
+    if (error) { if (before === undefined) { if (e.data[col]) delete e.data[col][id]; } else e.data[col][id] = before; extEmit(); throw { code: 'unavailable', message: String(error.message || error) }; }
+  }
+  async function refreshGroups() {
+    if (!cloud || !sb || !group) return [];
+    await ensureAuth();
+    const { data: r, error } = await sb.rpc('my_groups'); if (error) throw error;
+    const keep = new Set();
+    for (const g of r || []) {
+      if (g.id === group.id) continue; keep.add(g.id);
+      if (!ext[g.id]) ext[g.id] = { g, data: LS.get('rutin.ext.' + g.id) || {}, ch: null }; else ext[g.id].g = g;
+    }
+    for (const id of Object.keys(ext)) if (!keep.has(id)) { try { if (ext[id].ch) sb.removeChannel(ext[id].ch); } catch (e) {} delete ext[id]; LS.del('rutin.ext.' + id); }
+    extEmit();
+    await Promise.all([...keep].map(id => extFetch(id).then(() => extListen(id)).catch(e => console.warn(e))));
+    return r || [];
+  }
+  async function setExtName(gid, name) {
+    const e = ext[gid]; if (!e || !name) return; const cur = (e.data.settings && e.data.settings.people) || {};
+    if (cur[e.g.slot] === name) return; await extWrite(gid, 'settings', 'people', { ...cur, [e.g.slot]: name });
+  }
+
   window.AppStore = {
     cloud,
     db,
@@ -177,6 +218,27 @@
     },
     async logout() { try { if (channel) sb.removeChannel(channel); } catch (e) {} try { await sb.auth.signOut(); } catch (e) {} LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {}; me = null; },
     snapshot() { return clone(data); },
+    refreshGroups,
+    extGroups() { return Object.values(ext).map(e => ({ ...e.g, data: e.data })); },
+    onExt(cb) { extSubs.add(cb); return () => extSubs.delete(cb); },
+    extCol(gid, col) { return { doc: (id) => { id = id || rid(); return { id,
+      set: d => extWrite(gid, col, id, d),
+      update: d => { const e = ext[gid], cur = e && e.data[col] && e.data[col][id]; if (cur === undefined) return Promise.reject({ code: 'invalid_argument' }); return extWrite(gid, col, id, merge(clone(cur), d)); },
+      delete: () => extWrite(gid, col, id, null) }; } }; },
+    async createExtGroup(gname, myName) {
+      await ensureAuth(); const { data: r, error } = await sb.rpc('create_group'); if (error) throw error;
+      const row = Array.isArray(r) ? r[0] : r; await refreshGroups();
+      await extWrite(row.id, 'settings', 'group', { name: gname || '' }).catch(() => {}); await setExtName(row.id, myName).catch(() => {}); return row;
+    },
+    async joinExtGroup(code, myName) {
+      await ensureAuth(); const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const { data: gid, error } = await sb.rpc('join_group', { p_code: clean }); if (error) throw error;
+      if (group && gid === group.id) return { same: true };
+      await refreshGroups(); await setExtName(gid, myName).catch(() => {}); return { id: gid };
+    },
+    async leaveExtGroup(gid) { const { error } = await sb.rpc('leave_group', { p_group: gid }); if (error) throw error; await refreshGroups(); },
+    async setGroupName(gid, gname) { if (group && gid === group.id) return db.collection('settings').doc('group').set({ name: gname }); return extWrite(gid, 'settings', 'group', { name: gname }); },
+
     async deleteAccount() {
       if (cloud && sb) { await ensureAuth(); const { error } = await sb.rpc('delete_my_account'); if (error) throw error;
         try { if (channel) sb.removeChannel(channel); } catch (e) {} try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} }
