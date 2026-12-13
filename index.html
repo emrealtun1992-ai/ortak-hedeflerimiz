@@ -251,8 +251,11 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
 .dchips{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.dchips button{min-height:46px;padding:0;border-radius:12px;background:var(--track);color:var(--ink);font-size:14px}
-.dchips button.on{background:var(--band);color:#fff}
+.dchips button{min-height:46px;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;border:2px solid var(--line)}
+.dchips button.on{background:var(--band);border-color:var(--band);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--band) 35%,transparent)}
+body.planning #newBtn{display:none!important}
+.tpl{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.tpl button{flex:none;min-height:36px;padding:0 12px;font-size:14px;border-radius:999px;background:var(--track)}
+.plan .btns.stick{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));background:var(--card);padding:10px 0 4px;margin:0 -2px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.12)}
 .dquick{display:flex;gap:6px;flex-wrap:wrap}.dquick button{min-height:36px;padding:0 12px;font-size:14px}
 .durq{display:flex;gap:6px;flex-wrap:wrap}.durq button{min-height:36px;padding:0 12px;font-size:14px}
 .prow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) minmax(0,5.5em) auto;gap:6px;align-items:center}
@@ -668,7 +671,8 @@ function renderWeekly(){
     </li>`}).join('');
 }
 function aiMsg(t,warn){$('aiMsg').hidden=!t;$('aiMsg').textContent=t||'';$('aiMsg').className='note'+(warn?' warn':'')}
-function showPlan(p){plan=p;renderPlan()}
+const TPL=[['📚','Kitap okuma',30,[0,1,2,3,4,5,6]],['🏋️','Spor',60,[0,2,4]],['🚶','Yürüyüş',30,[0,1,2,3,4]],['🗣️','İngilizce',30,[0,1,2,3,4]],['🧘','Meditasyon',15,[0,1,2,3,4,5,6]],['📵','Telefonsuz saat',60,[0,1,2,3,4,5,6]]];
+function showPlan(p){plan=p;renderPlan();document.body.classList.toggle('planning',!!p);$('manual').hidden=!!p;const l=document.querySelector('#ai>label');if(l)l.hidden=!!p}
 function readPlan(){
   if(!plan)return;
   plan.name=$('pName').value;plan.mins=$('pMins').value;plan.target=$('pTarget')?$('pTarget').value:plan.target;if($('pWho'))plan.who=$('pWho').value;
@@ -681,6 +685,7 @@ function renderPlan(){
     <h3>${plan.editId?'Rutini değiştirin':'Yeni rutin'}</h3>
     ${plan.note?`<p class="note">${esc(plan.note)}</p>`:''}
     <label>Ne yapacaksınız?<input id="pName" maxlength="80" value="${esc(plan.name)}" placeholder="Örn. Spor, Kitap okuma, İngilizce"></label>
+    ${plan.editId?'':`<div class="tpl" aria-label="Hazır örnekler">${TPL.map((x,i)=>`<button type="button" data-tpl="${i}">${x[0]} ${x[1]}</button>`).join('')}</div>`}
     <div><b style="font-size:15px">Hangi günler?</b>
       <div class="dchips" style="margin-top:6px">${DS.map((d,i)=>`<button type="button" data-day="${i}" class="${plan.days.includes(i)?'on':''}" aria-pressed="${plan.days.includes(i)}">${d}</button>`).join('')}</div>
       <div class="dquick" style="margin-top:6px"><button type="button" class="ghost" data-q="all">Her gün</button><button type="button" class="ghost" data-q="wd">Hafta içi</button><button type="button" class="ghost" data-q="we">Hafta sonu</button></div></div>
@@ -690,7 +695,7 @@ function renderPlan(){
     ${n>1?`<label>Haftada kaç gün yapınca hedef tutmuş sayılsın?<select id="pTarget">${Array.from({length:n},(_,i)=>`<option value="${i+1}"${i+1===tg?' selected':''}>${i+1===n?n+' günün hepsi':(i+1)+' gün'}</option>`).join('')}</select></label>`:''}
     <p class="note" style="margin:0">${n?`Her hafta ${plan.days.map(d=>DS[d]).join(', ')} günleri programınıza kendiliğinden gelir.`:'En az bir gün seçin.'}</p>
     ${plan.editId?'<div class="acts"><button type="button" class="ghost" id="pDel">Rutini sil</button></div>':''}
-    <div class="btns"><button type="button" id="pCancel">Vazgeç</button>${plan.wish&&!plan.editId?'<button type="button" id="pAgain">Başka öneri</button>':''}<button type="button" class="pri" id="pSave">${plan.editId?'Kaydet':'Programa ekle'}</button></div>
+    <div class="btns stick"><button type="button" id="pCancel">Vazgeç</button>${plan.wish&&!plan.editId?'<button type="button" id="pAgain">Başka öneri</button>':''}<button type="button" class="pri" id="pSave">${plan.editId?'Kaydet':'Programa ekle'}</button></div>
   </div>`;
 }
 const minsIn=v=>{v=String(v??'').trim();if(!v)return 0;if(/^\d+([.,]\d+)?$/.test(v))return Math.round(Number(v.replace(',','.')));return parseTask(v).mins};
@@ -739,6 +744,7 @@ $('plan').addEventListener('click',async e=>{
   if(b.dataset.day!=null){readPlan();const d=Number(b.dataset.day);const was=plan.days.length;plan.days=plan.days.includes(d)?plan.days.filter(x=>x!==d):[...plan.days,d].sort();if(!plan.target||Number(plan.target)>=was)plan.target='';renderPlan();return}
   if(b.dataset.q){readPlan();plan.days=b.dataset.q==='all'?[0,1,2,3,4,5,6]:b.dataset.q==='wd'?[0,1,2,3,4]:[5,6];plan.target='';renderPlan();return}
   if(b.dataset.m){$('pMins').value=b.dataset.m;return}
+  if(b.dataset.tpl!=null){readPlan();const t=TPL[Number(b.dataset.tpl)];plan.name=t[1];plan.mins=dur(t[2]);if(!plan.days.length)plan.days=[...t[3]];plan.target='';renderPlan();return}
   if(b.id==='pCancel'){showPlan(null);return}
   if(b.id==='pAgain'){showPlan(null);suggest();return}
   if(b.id==='pDel'){
