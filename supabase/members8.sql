@@ -2,7 +2,7 @@
 -- Kişi slotları: a (kurucu), b, c, d, e, f, h, k  (uygulamadaki CSS sınıflarıyla çakışmasın diye g yok).
 
 create or replace function public.slot_ok(s text) returns boolean
-language sql immutable as $$ select s = any (array['a','b','c','d','e','f','h','k']) $$;
+language sql immutable as $$ select coalesce(s = any (array['a','b','c','d','e','f','h','k']), false) $$;
 
 create or replace function public.items_set_owner() returns trigger
 language plpgsql as $$
