@@ -1,0 +1,87 @@
+// Her saat başı çalışır: saati gelen telefonlara günlük (ve pazar günü haftalık) rapor bildirimi yollar.
+// Ayar: verify_jwt = false. Çağrı, app_secrets'taki 'cron' değeriyle x-cron-secret başlığını taşımalı.
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import webpush from "npm:web-push@3.6.7";
+
+const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+async function secret(name: string) {
+  const { data } = await sb.from("app_secrets").select("value").eq("name", name).maybeSingle();
+  return data?.value as string | undefined;
+}
+async function vapid() {
+  let pub = await secret("vapid_public"), priv = await secret("vapid_private");
+  if (!pub || !priv) {
+    const k = webpush.generateVAPIDKeys();
+    await sb.from("app_secrets").upsert([{ name: "vapid_public", value: k.publicKey }, { name: "vapid_private", value: k.privateKey }]);
+    pub = k.publicKey; priv = k.privateKey;
+  }
+  webpush.setVapidDetails("https://github.com/emrealtun1992-ai/ortak-hedeflerimiz", pub, priv);
+}
+
+// Kullanıcının saat dilimindeki tarih bilgileri
+function local(tz: string) {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" });
+  const p = Object.fromEntries(f.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  const ymd = `${p.year}-${p.month}-${p.day}`;
+  const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday);
+  const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - wd);
+  return { ymd, hour: Number(p.hour), dayIdx: wd, weekKey: d.toISOString().slice(0, 10) };
+}
+
+type Task = { name: string; day: number; mins?: number; who?: string; goal?: string; done?: Record<string, unknown> };
+const dur = (m: number) => { m = Math.round(m || 0); if (!m) return "0 dk"; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} saat${r ? " " + r + " dk" : ""}` : `${r} dk`; };
+
+function build(items: { col: string; id: string; data: any }[], person: string, L: ReturnType<typeof local>, weekly: boolean) {
+  const tasks: Task[] = items.filter((i) => i.col === "tasks").map((i) => ({ ...i.data, id: i.id }));
+  const goals = items.filter((i) => i.col === "weekly").map((i) => ({ ...i.data, id: i.id }));
+  const ppl = items.find((i) => i.col === "settings" && i.id === "people")?.data || {};
+  let people = ["a", "b"].filter((k) => ppl[k]); if (!people.length) people = ["_"];
+  const slots = (t: Task) => ((t.who === "a" || t.who === "b") && people.includes(t.who) ? [t.who] : people);
+  const doneBy = (t: Task, p: string) => { const v: any = t.done?.[L.weekKey]; return v === true || !!(v && typeof v === "object" && v[p]); };
+  const who = person && people.includes(person) ? [person] : people;
+  const stat = (list: Task[]) => { let tot = 0, dn = 0, m = 0; const left: string[] = [];
+    for (const t of list) for (const q of slots(t)) { if (!who.includes(q)) continue; tot++; if (doneBy(t, q)) { dn++; m += Number(t.mins) || 0; } else left.push(t.name); }
+    return { tot, dn, m, left, p: tot ? Math.round((dn / tot) * 100) : 0 }; };
+  const name = who.length === 1 && who[0] !== "_" ? ppl[who[0]] : "";
+
+  if (weekly) {
+    const W = stat(tasks);
+    if (!W.tot) return null;
+    const gs = goals.map((g) => { const mine = tasks.filter((t) => t.goal === g.id && slots(t).some((q) => who.includes(q)));
+      if (!mine.length) return null; const target = Math.max(1, Math.min(mine.length, Number(g.target) || mine.length));
+      const dn = mine.filter((t) => slots(t).filter((q) => who.includes(q)).every((q) => doneBy(t, q))).length; return dn >= target; }).filter((x) => x !== null);
+    const ok = gs.filter(Boolean).length;
+    return { title: `Haftalık rapor${name ? " · " + name : ""}: %${W.p}`,
+      body: `${W.dn}/${W.tot} görev, ${dur(W.m)}.${gs.length ? ` Hedefler: ${ok}/${gs.length} yakalandı.` : ""} ${W.p >= 80 ? "Harika bir hafta!" : W.p >= 50 ? "İyi gidiyorsunuz, yeni haftada biraz daha!" : "Yeni hafta yeni başlangıç."}` };
+  }
+  const D = stat(tasks.filter((t) => Number(t.day) === L.dayIdx));
+  if (!D.tot) return null;
+  return { title: `${DAYS[L.dayIdx]} raporu${name ? " · " + name : ""}: %${D.p}`,
+    body: D.left.length ? `${D.dn}/${D.tot} görev yapıldı. Kalan: ${D.left.slice(0, 3).join(", ")}${D.left.length > 3 ? "…" : ""}` : `Bugünkü ${D.tot} görevin hepsi tamam, tebrikler! (${dur(D.m)})` };
+}
+
+Deno.serve(async (req) => {
+  const cron = await secret("cron");
+  if (!cron || req.headers.get("x-cron-secret") !== cron) return new Response("forbidden", { status: 403 });
+  await vapid();
+  const { data: subs } = await sb.from("push_subs").select("*");
+  const cache = new Map<string, any[]>();
+  let sent = 0;
+  for (const s of subs || []) {
+    const L = local(s.tz || "Europe/Istanbul");
+    if (L.hour !== s.hour || s.last_sent === L.ymd) continue;
+    if (!cache.has(s.group_id)) { const { data } = await sb.from("items").select("col,id,data").eq("group_id", s.group_id); cache.set(s.group_id, data || []); }
+    const items = cache.get(s.group_id)!;
+    const msgs = [];
+    if (s.daily) msgs.push(build(items, s.person, L, false));
+    if (s.weekly && L.dayIdx === 6) msgs.push(build(items, s.person, L, true));
+    for (const m of msgs.filter(Boolean)) {
+      try { await webpush.sendNotification(s.sub, JSON.stringify({ ...m, url: "./#rapor" }), { TTL: 6 * 3600 }); sent++; }
+      catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
+    }
+    await sb.from("push_subs").update({ last_sent: L.ymd }).eq("endpoint", s.endpoint);
+  }
+  return new Response(JSON.stringify({ ok: true, sent }), { headers: { "Content-Type": "application/json" } });
+});

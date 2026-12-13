@@ -140,6 +140,8 @@ tfoot td{font-weight:900}
 .delta.up{color:var(--done)}.delta.down{color:var(--band)}
 .legend{display:flex;gap:12px;font-size:13px;font-weight:800;color:var(--mute);margin:4px 0 8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--fill);margin-right:5px;vertical-align:-1px}.legend .p2 i{background:var(--sun)}
+.nform{display:grid;gap:10px}
+.chkl{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px}.chkl input{width:24px;min-height:24px;height:24px}
 h2.sec{font-size:22px;font-weight:900;margin:6px 0 12px}h2.sec span{font-size:15px;color:var(--mute);font-weight:800}
 #daysHead{margin-top:26px}
 .ai{background:var(--track);border-radius:22px;padding:16px;margin-top:14px;display:grid;gap:10px}
@@ -174,6 +176,17 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 
 <dialog id="dlgG">
   <form method="dialog" id="formG">
+    <section id="notif" hidden>
+      <h2>Bildirimler</h2>
+      <p class="note" id="nTxt" style="margin:0 0 10px">Her akşam günün raporu, pazar akşamı da haftanın özeti telefonunuza gelsin.</p>
+      <div id="nForm" class="nform">
+        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Saat<select id="nHour"></select></label></div>
+        <label class="chkl"><input type="checkbox" id="nDaily" checked> Her gün günlük rapor</label>
+        <label class="chkl"><input type="checkbox" id="nWeekly" checked> Pazar akşamı haftalık rapor</label>
+        <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Bildirimleri kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
+      </div>
+      <hr style="border:0;border-top:2px solid var(--line);width:100%;margin-top:14px">
+    </section>
     <h2>Aile kodu</h2>
     <p class="note" id="gTxt" style="margin:0">Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.</p>
     <div class="code" id="gCode"></div>
@@ -185,7 +198,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </dialog>
 
 <header><div class="wrap">
-  <div class="hrow"><h1>Ortak hedeflerimiz</h1><button type="button" class="gear" id="gearBtn">Aile kodu</button></div>
+  <div class="hrow"><h1>Ortak hedeflerimiz</h1><button type="button" class="gear" id="gearBtn">Ayarlar</button></div>
   <p id="sub">Birlikte nereye vardığımızı görelim.</p>
   <div class="sum">
     <div><b id="s1">%0</b><span id="s1l">bu hafta tamamlandı</span></div>
@@ -786,6 +799,7 @@ $('gearBtn').addEventListener('click',()=>{
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
   $('gCode').hidden=!(g&&g.code);$('gCopy').hidden=!(g&&g.code);
   $('gTxt').textContent=g&&g.code?'Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
+  renderNotif();
   $('dlgG').showModal();
 });
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
@@ -797,6 +811,48 @@ $('gLeave').addEventListener('click',async()=>{
 
 render();
 if(!sampleFn){$('aiGo').hidden=true;$('manual').textContent='Rutin oluştur';$('manual').classList.add('pri','add');document.querySelector('#ai>label').textContent='Haftalık bir hedef koyun: örneğin haftada 3 gün 2 saat spor. Hangi gün ne yapacağınızı yazın, her hafta yakalayıp yakalamadığınızı görün.';$('wish').placeholder='Hedefin adı, örn. Haftada 3 gün spor'}
+/* ---------- Bildirimler ---------- */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function curSub(){try{const r=await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
+async function renderNotif(){
+  const sec=$('notif');if(!AppStore.cloud||!AppStore.group){sec.hidden=true;return}
+  sec.hidden=false;
+  $('nHour').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${String(h).padStart(2,'0')}:00</option>`).join('');
+  const ps=people();$('nWho').innerHTML=(ps[0]==='_'?'':ps.map(p=>`<option value="${p}">${esc(names[p])}</option>`).join(''))+'<option value="">Herkes</option>';
+  const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  if(!can||(isIOS&&!standalone)){$('nForm').hidden=true;
+    $('nTxt').textContent=isIOS?'iPhone’da bildirim için önce uygulamayı ana ekrana ekleyin: Safari’de paylaş simgesi > Ana Ekrana Ekle. Sonra uygulamayı ana ekrandaki simgeden açıp buraya tekrar gelin.':'Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome ile açmayı deneyin.';return}
+  $('nForm').hidden=false;$('nTxt').textContent='Her akşam günün raporu, pazar akşamı da haftanın özeti telefonunuza gelsin.';
+  const sub=await curSub(),saved=sub?await AppStore.getSub(sub.endpoint).catch(()=>null):null;
+  $('nHour').value=String(saved?saved.hour:21);$('nWho').value=saved?saved.person:(ps[0]==='_'?'':ps[0]);
+  $('nDaily').checked=saved?saved.daily:true;$('nWeekly').checked=saved?saved.weekly:true;
+  $('nOff').hidden=!saved;$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
+  if(Notification.permission==='denied')$('nTxt').textContent='Bildirim izni kapalı. Telefonun ayarlarından bu uygulamaya bildirim izni verip tekrar deneyin.';
+}
+$('nOn').addEventListener('click',async()=>{
+  const b=$('nOn');b.disabled=true;
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){$('nTxt').textContent='Bildirim izni verilmedi. İsterseniz telefon ayarlarından açabilirsiniz.';return}
+    const key=await AppStore.vapidKey();
+    if(!key){$('nTxt').textContent='Bildirim sistemi hazırlanıyor, biraz sonra tekrar deneyin.';return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+    await AppStore.saveSub(sub.toJSON(),{person:$('nWho').value,hour:Number($('nHour').value),daily:$('nDaily').checked,weekly:$('nWeekly').checked});
+    toast('Bildirimler açık: her gün '+$('nHour').selectedOptions[0].textContent);$('nOff').hidden=false;b.textContent='Kaydet';
+  }catch(e){console.error(e);$('nTxt').textContent='Bildirimler açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'}
+  finally{b.disabled=false}
+});
+$('nOff').addEventListener('click',async()=>{
+  const sub=await curSub();if(sub){try{await AppStore.removeSub(sub.endpoint)}catch(e){}try{await sub.unsubscribe()}catch(e){}}
+  toast('Bildirimler kapatıldı');renderNotif();
+});
+const goRapor=()=>{tab='rapor';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='rapor')};
+if(location.hash==='#rapor')goRapor();
+addEventListener('hashchange',()=>{if(location.hash==='#rapor'){goRapor();render()}});
 let scrolled=false;
 (async()=>{
   const t=setTimeout(()=>status('Verilere şu an ulaşılamıyor; bağlantı gelince kendiliğinden yenilenecek.',true),10000);
