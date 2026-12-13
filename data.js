@@ -202,6 +202,11 @@
       if (error && /minute/.test(error.message || '')) { delete row.minute; ({ error } = await sb.from('push_subs').upsert(row)); }
       if (error) throw error;
     },
+    async pokeInfo() { if (!cloud || !group) return []; const { data: r, error } = await sb.rpc('poke_info', { g: group.id }); if (error) throw error; return r || []; },
+    async sendPoke(slot, m) { const { data: r, error } = await sb.rpc('send_poke', { g: group.id, target: slot, m: m || 0 }); if (error) throw error;
+      if (r && r.has_push) sb.functions.invoke('send-reports', { body: { poke: r.id } }).catch(() => {}); return r; },
+    async myPokes() { if (!cloud || !group) return []; const { data: r, error } = await sb.rpc('my_pokes'); if (error) throw error; return r || []; },
+    async pokesSeen(ids) { if (!cloud || !ids.length) return; await sb.rpc('pokes_seen', { ids }); },
     async testPush() { if (!cloud) return null; await ensureAuth(); const { data: r, error } = await sb.functions.invoke('send-reports', { body: { test: true } }); if (error) throw error; return r; },
     // E-postayla hesap koruma (anonim hesaba e-posta eklenir; kimlik ve veriler aynı kalır)
     async account() { if (!cloud || !sb) return null; const { data: d } = await sb.auth.getUser(); const u = d && d.user; return u ? { email: u.email || '', pending: u.new_email || '', anon: !!u.is_anonymous } : null; },

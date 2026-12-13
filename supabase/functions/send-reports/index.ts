@@ -87,12 +87,37 @@ async function testSend(req: Request) {
   return json({ ok: sent > 0, subs: (subs || []).length, sent, errors });
 }
 
+// 👋 Dürtme: send_poke RPC'siyle kaydedilen dürtmeyi, gönderen çağırınca alıcının telefonlarına yollar.
+const POKE_MSG = ["Bugünkü rutinini unutma! 💪", "Hadi, birlikte yapalım! 🚀", "Harika gidiyorsun, devam! 👏"];
+async function pokeSend(req: Request, id: number) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = token ? await sb.auth.getUser(token) : { data: null };
+  const uid = u?.user?.id;
+  if (!uid) return json({ ok: false, error: "giris gerekli" }, 401);
+  const { data: p } = await sb.from("pokes").select("*").eq("id", id).maybeSingle();
+  if (!p || p.from_user !== uid) return json({ ok: false, error: "bulunamadi" }, 404);
+  if (p.pushed || Date.now() - new Date(p.created_at).getTime() > 10 * 60 * 1000) return json({ ok: false, error: "zaten" });
+  await sb.from("pokes").update({ pushed: true }).eq("id", id);
+  const { data: m } = await sb.from("members").select("slot").eq("group_id", p.group_id).eq("user_id", uid).maybeSingle();
+  const { data: ppl } = await sb.from("items").select("data").eq("group_id", p.group_id).eq("col", "settings").eq("id", "people").maybeSingle();
+  const name = (m?.slot && (ppl?.data as any)?.[m.slot]) || "Bir arkadaşın";
+  await vapid();
+  const { data: subs } = await sb.from("push_subs").select("endpoint,sub").eq("user_id", p.to_user);
+  let sent = 0;
+  for (const s of subs || []) {
+    try { await webpush.sendNotification(s.sub, JSON.stringify({ title: `👋 ${name} seni dürttü`, body: POKE_MSG[p.msg] || POKE_MSG[0], url: "./" }), { TTL: 6 * 3600, urgency: "high" }); sent++; }
+    catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
+  }
+  return json({ ok: true, sent });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const cron = await secret("cron");
   if (!cron || req.headers.get("x-cron-secret") !== cron) {
     const body = await req.json().catch(() => ({}));
     if (body?.test) return testSend(req);
+    if (body?.poke) return pokeSend(req, Number(body.poke));
     return json({ ok: false, error: "forbidden" }, 403);
   }
   await vapid();

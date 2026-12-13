@@ -67,6 +67,11 @@ header.compact .hs{display:none}
 .ppl span{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border-radius:99px;padding:5px 12px 5px 5px;font-weight:800;font-size:14px}
 .ppl i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900;background:#fff;color:var(--pa)}
 .ppl .b i{color:var(--pb)}
+.ppl .pk{cursor:pointer;margin-left:2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:14px}
+.pkb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.pkm{display:grid;gap:8px;margin:12px 0}.pkm button{text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;font-weight:700;cursor:pointer}
+#pkM button.on{color:var(--ink);border-color:var(--band);background:color-mix(in srgb,var(--band) 10%,var(--card))}
+.pkl{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}.pkl li{background:color-mix(in srgb,var(--band) 8%,var(--card));border-radius:16px;padding:12px 14px}.pkl b{display:block}.pkl small{color:var(--mute)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);box-shadow:0 -6px 24px light-dark(rgba(46,26,48,.08),rgba(0,0,0,.4));border-top:1px solid var(--cardline);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabbar button{background:transparent;color:var(--mute);display:grid;justify-items:center;gap:2px;min-height:54px;padding:4px 0;font-size:12px;border-radius:14px}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -584,6 +589,19 @@ body.planning #newBtn{display:none!important}
   </form>
 </dialog>
 
+<dialog id="dlgPoke"><form method="dialog">
+  <h2 id="pkT">👋 Dürt</h2>
+  <p class="note" style="margin:0">Hangi mesaj gitsin?</p>
+  <div class="pkm" id="pkM" role="group"></div>
+  <p class="note" id="pkInfo" style="margin:0 0 6px"></p>
+  <button type="button" id="pkGo">Gönder</button>
+  <button type="submit" class="ghost">Vazgeç</button>
+</form></dialog>
+<dialog id="dlgPoked"><form method="dialog">
+  <h2>👋 Seni dürttüler!</h2>
+  <ul class="pkl" id="pkList"></ul>
+  <button type="submit">Tamam, hadi başlayalım</button>
+</form></dialog>
 <dialog id="dlgGD"><form method="dialog">
   <h2 id="gdQ">Silinsin mi?</h2>
   <p class="note" id="gdTxt" style="margin:0"></p>
@@ -1032,7 +1050,7 @@ function renderSummary(){
     const S=statFor(p,key);
     const gs=weekly.map(g=>goalStat(g,key)).filter(r=>!r.idle).map(r=>r.per.find(x=>x.p===p)).filter(Boolean);
     let best=-1,bp=-1;for(let i=0;i<7;i++){const D=statFor(p,key,i);if(D.tot&&D.p>bp){bp=D.p;best=i}}
-    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'Siz':pname(p))}</h3><div class="pct">${S.tot?'%'+S.p:'—'}</div></div>
+    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'Siz':pname(p))}${ME()&&isP(p)&&p!==ME()?` <button type="button" class="pkb" data-poke="${p}">👋 Dürt</button>`:''}</h3><div class="pct">${S.tot?'%'+S.p:'—'}</div></div>
       <div class="bar"><i style="width:${S.p}%"></i></div>
       <ul><li>${S.tot?'':'Bu hafta henüz rutini yok · '}${S.dn}/${S.tot} görev yapıldı${S.m?' · '+esc(dur(S.m)):''}</li>
       ${gs.length?`<li>${gs.filter(x=>x.ok).length}/${gs.length} haftalık hedef yakalandı</li>`:''}
@@ -1353,7 +1371,7 @@ $('focus').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if
 function heroPeople(key){
   const ps=people();if(ps[0]==='_'||isP(scope)){$('hPeople').innerHTML=isP(scope)?`<span class="${scope}"><i>${esc(pIcon(scope))}</i>${esc(pname(scope))} · kişisel alan</span>`:'';return}
   const vis=tasks.filter(inScope);
-  $('hPeople').innerHTML=ps.map(p=>{const S=ME()?statFor(p,key):slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(pname(p))} %${S.p}</span>`}).join('');
+  $('hPeople').innerHTML=ps.map(p=>{const S=ME()?statFor(p,key):slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(pname(p))} %${S.p}${ME()&&p!==ME()?`<b class="pk" data-poke="${p}" role="button" tabindex="0" aria-label="${esc(pname(p))} adlı kişiyi dürt" title="Dürt">👋</b>`:''}</span>`}).join('');
 }
 function render(){
   const now=new Date();$('hDate').textContent=DAYS[todayIdx()]+', '+now.getDate()+' '+MONTHS[now.getMonth()];
@@ -1626,7 +1644,7 @@ async function renderMembers(){
   $('memSec').hidden=false;$('mNote').textContent='';
   let ms=[];try{ms=await AppStore.members()}catch(e){$('mList').innerHTML='';$('mNote').textContent='Üye listesi şu an alınamadı.';return}
   const owner=ms.some(m=>m.me&&m.role==='owner');
-  $('mList').innerHTML=ms.map(m=>`<li class="${esc(m.slot)}"><span class="av">${esc(isP(m.slot)?pIcon(m.slot):'?')}</span><span class="nm">${esc(isP(m.slot)?names[m.slot]||'İsimsiz':'Üye')}${m.me?' (siz)':''}<small>${m.role==='owner'?'Grup sahibi':'Üye'}</small></span>${owner&&!m.me?`<button type="button" data-rm="${esc(m.user_id)}" data-slot="${esc(m.slot)}">${rmArm===m.user_id?'Emin misiniz?':'Gruptan çıkar'}</button>`:''}</li>`).join('');
+  $('mList').innerHTML=ms.map(m=>`<li class="${esc(m.slot)}"><span class="av">${esc(isP(m.slot)?pIcon(m.slot):'?')}</span><span class="nm">${esc(isP(m.slot)?names[m.slot]||'İsimsiz':'Üye')}${m.me?' (siz)':''}<small>${m.role==='owner'?'Grup sahibi':'Üye'}</small></span>${!m.me&&isP(m.slot)?`<button type="button" class="pkb" data-poke="${esc(m.slot)}">👋</button>`:''}${owner&&!m.me?`<button type="button" data-rm="${esc(m.user_id)}" data-slot="${esc(m.slot)}">${rmArm===m.user_id?'Emin misiniz?':'Gruptan çıkar'}</button>`:''}</li>`).join('');
   $('mNote').textContent=owner?(ms.length<2?'Davet ettiğiniz kişiler grup koduyla katılınca burada görünür. Grup en fazla 8 kişi olabilir.':'Çıkardığınız kişinin kişisel görevleri silinir ve grup kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
   $('gNew').hidden=!owner;
 }
@@ -1679,6 +1697,34 @@ function maybeInst(){if(standalone)return;let v=null;try{v=localStorage.getItem(
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function curSub(){try{const r=await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(e){return null}}
 /* Ana ekrandan açanlara bir kez bildirim önerisi (iPhone'da izin yalnızca bir dokunuşla istenebilir) */
+// 👋 Dürtme
+const PKM=['Bugünkü rutinini unutma! 💪','Hadi, birlikte yapalım! 🚀','Harika gidiyorsun, devam! 👏'];
+let pkTo=null,pkSel=0;
+async function openPoke(p){
+  if(!ME()||!isP(p)||p===ME())return;pkTo=p;pkSel=0;
+  $('pkT').textContent='👋 '+pname(p)+' dürtülsün mü?';
+  $('pkM').innerHTML=PKM.map((t,i)=>`<button type="button" data-m="${i}" class="${i===0?'on':''}" aria-pressed="${i===0}">${esc(t)}</button>`).join('');
+  $('pkInfo').textContent='Kontrol ediliyor…';$('pkGo').disabled=true;$('dlgPoke').showModal();
+  try{const r=(await AppStore.pokeInfo()).find(x=>x.slot===p);
+    if(!r){$('pkInfo').textContent='Bu kişi grupta görünmüyor.';return}
+    if(r.left_today<=0){$('pkInfo').textContent='Bugün '+pname(p)+' için 3 dürtme hakkınızı kullandınız. Yarın yine dürtebilirsiniz.';return}
+    $('pkInfo').textContent=(r.has_push?'Telefonuna bildirim olarak gider, uygulamayı açınca da görür.':pname(p)+' bildirimleri açmamış; uygulamayı açınca görecek.')+' Bugün kalan hakkınız: '+r.left_today+'.';
+    $('pkGo').disabled=false}
+  catch(e){console.error(e);$('pkInfo').textContent='Şu an bağlanılamadı, internetinizi kontrol edin.'}}
+$('pkM').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;pkSel=Number(b.dataset.m);$('pkM').querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
+$('pkGo').addEventListener('click',async()=>{const b=$('pkGo');b.disabled=true;
+  try{await AppStore.sendPoke(pkTo,pkSel);$('dlgPoke').close();toast('👋 '+pname(pkTo)+' dürtüldü')}
+  catch(e){console.error(e);const m=String(e&&e.message||'');$('pkInfo').textContent=m.includes('gunluk')?'Bugünkü dürtme hakkınız doldu.':'Gönderilemedi, tekrar deneyin.';}});
+for(const id of ['hPeople','sumBox','mList'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-poke]');if(!b)return;e.stopPropagation();openPoke(b.dataset.poke)});
+$('hPeople').addEventListener('keydown',e=>{const b=e.target.closest('[data-poke]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPoke(b.dataset.poke)}});
+let pkBusy=false;
+async function checkPokes(){if(pkBusy||!ME())return;
+  if(document.querySelector('dialog[open]')||!$('onb').hidden){setTimeout(checkPokes,5000);return}
+  pkBusy=true;try{const r=await AppStore.myPokes();if(!r.length)return;
+    const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'az önce':m<60?m+' dk önce':m<1440?Math.round(m/60)+' saat önce':Math.round(m/1440)+' gün önce'};
+    $('pkList').innerHTML=r.map(x=>`<li><b>${esc(x.from_name)} seni dürttü</b>${esc(PKM[x.msg]||PKM[0])} <small>· ${ago(x.created_at)}</small></li>`).join('');
+    $('dlgPoked').showModal();AppStore.pokesSeen(r.map(x=>x.id)).catch(()=>{})}
+  catch(e){console.error(e)}finally{pkBusy=false}}
 async function maybeNtf(){try{
   if(!standalone||!AppStore.cloud||!('Notification' in window)||!('PushManager' in window))return;
   if(localStorage.getItem('rutin.ntfask'))return;if(document.querySelector('dialog[open]')||!$('onb').hidden){setTimeout(maybeNtf,5000);return}
@@ -1745,7 +1791,7 @@ let scrolled=false;
   const ok=await AppStore.init();
   if(ok==='recovery'){clearTimeout(t);showPwRecovery();$('dlgPw').addEventListener('close',()=>{try{localStorage.removeItem('rutin-sifre-yenileme')}catch(e){}location.replace(location.pathname)});return}
   if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir grup koduyla katılabilirsiniz.'}{let dd=null;try{dd=localStorage.getItem('rutin.deleted');localStorage.removeItem('rutin.deleted')}catch(e){}if(dd){$('oErr').hidden=false;$('oErr').textContent='Hesabınız ve kişisel verileriniz silindi. İsterseniz yeniden başlayabilirsiniz.'}}await onboarding();}
-  db=AppStore.db;if(!maybeKvk())setTimeout(maybeInst,4000);setTimeout(maybeNtf,3000);
+  db=AppStore.db;if(!maybeKvk())setTimeout(maybeInst,4000);setTimeout(maybeNtf,3000);setTimeout(checkPokes,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkPokes,800)});
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');
   bCol=db.collection('books');
   bCol.onSnapshot(snap=>{books=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));applyTabs();if(tab==='kitap'){const a=document.activeElement;if(!(a&&(a.classList.contains('bnote')||a.classList.contains('bpg'))))renderBooks()}},()=>{});
