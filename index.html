@@ -619,8 +619,8 @@ function weekInfo(){
   const m=monday(wOff),key=ymd(m),dates=DAYS.map((_,i)=>new Date(m.getFullYear(),m.getMonth(),m.getDate()+i));
   return {key,dates};
 }
-const people=()=>{const r=SL.filter(k=>names[k]);return r.length?r:['_']};
-const pname=p=>p==='_'?'Ortak':names[p]||'';
+const people=()=>{const m=ME(),r=SL.filter(k=>names[k]||k===m);return r.length?r:['_']};
+const pname=p=>p==='_'?'Ortak':names[p]||(p===ME()?'Siz':'');
 const slots=t=>isP(t.who)&&people().includes(t.who)?[t.who]:people();
 const doneBy=(t,key,p)=>{const v=t.done&&t.done[key];if(v===true)return true;return !!(v&&typeof v==='object'&&v[p])};
 const isDone=(t,key)=>slots(t).every(p=>doneBy(t,key,p));
@@ -1319,7 +1319,7 @@ function onboarding(){
     const done=async(name,slot)=>{
       const pref=AppStore.db.collection('settings').doc('people');
       const snap=await getOnce(pref);const cur=snap.exists?snap.data():{a:'',b:''};
-      if(name&&AppStore.cloud&&isP(slot)){try{await pref.update({[slot]:name})}catch(e){await pref.set({...cur,[slot]:name}).catch(()=>{})}$('onb').hidden=true;resolve();return}
+      if(name&&AppStore.cloud&&isP(slot)){await pref.set({...cur,[slot]:name}).catch(()=>{});$('onb').hidden=true;resolve();return}
       if(name){if(false);else if(slot==='a'&&!cur.a)cur.a=name;else if(slot==='b'||cur.a){if(!cur.b&&cur.a!==name)cur.b=name}else cur.a=name;
         if(cur.a!==(snap.exists?snap.data().a:'')||cur.b!==(snap.exists?snap.data().b:''))await pref.set({...cur,a:cur.a||'',b:cur.b||''}).catch(()=>{})}
       $('onb').hidden=true;resolve();
