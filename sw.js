@@ -1,5 +1,5 @@
 /* Uygulamayı internetsiz de açılabilir yapar. Sürüm değişince eski önbellek silinir. */
-const V = 'hedef-v37';
+const V = 'hedef-v41';
 const FILES = ['./', 'index.html', 'data.js', 'config.js', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -16,8 +16,8 @@ self.addEventListener('fetch', e => {
 
 /* Bildirimler: sunucudan gelen günlük/haftalık rapor */
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Ortak hedeflerimiz', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Ortak hedeflerimiz', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'rapor', renotify: true, data: { url: d.url || './' } }));
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Rutinlerim', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Rutinlerim', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'rapor', renotify: true, data: { url: d.url || './' } }));
 });
 self.addEventListener('message', e => { if (e.data === 'version' && e.source) e.source.postMessage({ version: V }); });
 self.addEventListener('notificationclick', e => {
