@@ -243,6 +243,10 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .sw input:focus-visible+i{outline:3px solid var(--sun);outline-offset:2px}
 .tprev{display:flex;justify-content:space-around;gap:4px;padding:8px;border-radius:16px;border:2px dashed var(--line);font-size:11px;color:var(--mute);font-weight:800}
 .tprev span{display:grid;justify-items:center;gap:2px}.tprev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ncard{display:grid;gap:10px;padding:12px;border-radius:16px;background:var(--track)}
+.nhead{display:flex;align-items:center;gap:12px}.nhead .tt{flex:1}.nhead .tt b{display:block}.nhead .tt small{color:var(--mute);font-size:13px}
+.ncard input[type=time]{height:48px;background:var(--card)}
+.ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
@@ -296,11 +300,14 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       <h2>Bildirimler</h2>
       <p class="note" id="nTxt" style="margin:0 0 10px">Her gün seçtiğiniz saatte günün raporu, seçtiğiniz gün de haftanın özeti telefonunuza gelsin.</p>
       <div id="nForm" class="nform">
-        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Günlük rapor saati<input id="nTime" type="time" value="21:00"></label></div>
-        <label class="chkl"><input type="checkbox" id="nDaily" checked> Her gün günlük rapor</label>
-        <label class="chkl"><input type="checkbox" id="nWeekly" checked> Haftalık rapor</label>
-        <div class="row" id="nWeekRow"><label>Hangi gün?<select id="nWDay"></select></label><label>Saat<input id="nWTime" type="time" value="21:00"></label></div>
-        <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Bildirimleri kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
+        <select id="nWho" hidden></select>
+        <div class="ncard"><div class="nhead"><span class="tt"><b>Günlük rapor</b><small>Her gün o günün ilerlemesi</small></span><label class="sw"><input type="checkbox" id="nDaily" checked aria-label="Günlük rapor"><i></i></label></div>
+          <label id="nDailyBody">Saat<input id="nTime" type="time" value="21:00"></label></div>
+        <div class="ncard"><div class="nhead"><span class="tt"><b>Haftalık rapor</b><small>Haftanın özeti ve hedefleriniz</small></span><label class="sw"><input type="checkbox" id="nWeekly" checked aria-label="Haftalık rapor"><i></i></label></div>
+          <div id="nWeekRow" style="display:grid;gap:10px"><div><b style="font-size:14px;color:var(--mute)">Gün</b><div class="dchips" id="nWDays" style="margin-top:6px"></div></div><input type="hidden" id="nWDay" value="6">
+          <label>Saat<input id="nWTime" type="time" value="21:00"></label></div></div>
+        <p class="note" id="nState" style="margin:0"></p>
+        <div class="btns"><button type="button" class="ghost" id="nTest" hidden>Deneme bildirimi</button><button type="button" class="ghost" id="nOff" hidden>Kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
       </div>
     </section>
     <section class="sbox">
@@ -1227,15 +1234,20 @@ async function renderNotif(){
     $('nTxt').textContent=isIOS?'iPhone’da bildirim için önce uygulamayı ana ekrana ekleyin: Safari’de paylaş simgesi > Ana Ekrana Ekle. Sonra uygulamayı ana ekrandaki simgeden açıp buraya tekrar gelin.':'Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome ile açmayı deneyin.';return}
   $('nForm').hidden=false;$('nTxt').textContent='Her gün seçtiğiniz saatte günün raporu, seçtiğiniz gün de haftanın özeti telefonunuza gelsin.';
   const sub=await curSub(),saved=sub?await AppStore.getSub(sub.endpoint).catch(()=>null):null;
-  $('nWDay').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
-  $('nWDay').value=String(saved&&saved.week_day!=null?saved.week_day:6);$('nWTime').value=saved&&saved.week_hour!=null?String(saved.week_hour).padStart(2,'0')+':'+String(saved.week_minute||0).padStart(2,'0'):'21:00';
+  $('nWDay').value=String(saved&&saved.week_day!=null?saved.week_day:6);renderWDays();$('nWTime').value=saved&&saved.week_hour!=null?String(saved.week_hour).padStart(2,'0')+':'+String(saved.week_minute||0).padStart(2,'0'):'21:00';
   $('nWeekRow').hidden=!(saved?saved.weekly:true);
   $('nTime').value=saved?String(saved.hour).padStart(2,'0')+':'+String(saved.minute||0).padStart(2,'0'):'21:00';$('nWho').value=saved?saved.person:(ps[0]==='_'?'':ps[0]);
   $('nDaily').checked=saved?saved.daily:true;$('nWeekly').checked=saved?saved.weekly:true;
-  $('nOff').hidden=!saved;$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
+  $('nDailyBody').hidden=!$('nDaily').checked;$('nWeekRow').hidden=!$('nWeekly').checked;
+  $('nOff').hidden=!saved;$('nTest').hidden=Notification.permission!=='granted';$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
+  $('nState').textContent=saved?'✅ Bildirimler bu telefonda açık. Değişiklik yaparsanız “Kaydet”e basın.':'Bildirimler bu telefonda kapalı.';
   if(Notification.permission==='denied')$('nTxt').textContent='Bildirim izni kapalı. Telefonun ayarlarından bu uygulamaya bildirim izni verip tekrar deneyin.';
 }
+function renderWDays(){const v=Number($('nWDay').value);$('nWDays').innerHTML=DS.map((d,i)=>`<button type="button" data-wd="${i}" class="${i===v?'on':''}" aria-pressed="${i===v}" aria-label="${DAYS[i]}">${d}</button>`).join('')}
+$('nWDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;$('nWDay').value=b.dataset.wd;renderWDays()});
 $('nWeekly').addEventListener('change',()=>{$('nWeekRow').hidden=!$('nWeekly').checked});
+$('nDaily').addEventListener('change',()=>{$('nDailyBody').hidden=!$('nDaily').checked});
+$('nTest').addEventListener('click',async()=>{try{const r=await navigator.serviceWorker.ready;await r.showNotification('Ortak hedeflerimiz',{body:'Deneme bildirimi: bildirimler bu telefonda çalışıyor.',icon:'icons/icon-192.png',tag:'deneme'});toast('Deneme bildirimi gönderildi')}catch(e){toast('Deneme bildirimi gösterilemedi')}});
 $('nOn').addEventListener('click',async()=>{
   const b=$('nOn');b.disabled=true;
   try{
@@ -1246,8 +1258,8 @@ $('nOn').addEventListener('click',async()=>{
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    await AppStore.saveSub(sub.toJSON(),{person:$('nWho').value,hour:Number(($('nTime').value||'21:00').split(':')[0]),minute:Number(($('nTime').value||'21:00').split(':')[1])||0,week_day:Number($('nWDay').value),week_hour:Number(($('nWTime').value||'21:00').split(':')[0]),week_minute:Number(($('nWTime').value||'21:00').split(':')[1])||0,daily:$('nDaily').checked,weekly:$('nWeekly').checked});
-    toast('Bildirimler açık: '+[$('nDaily').checked?'her gün '+($('nTime').value||'21:00'):'',$('nWeekly').checked?DAYS[Number($('nWDay').value)]+' '+($('nWTime').value||'21:00')+' haftalık':''].filter(Boolean).join(', '));$('nOff').hidden=false;b.textContent='Kaydet';
+    await AppStore.saveSub(sub.toJSON(),{person:ME()||$('nWho').value||'',hour:Number(($('nTime').value||'21:00').split(':')[0]),minute:Number(($('nTime').value||'21:00').split(':')[1])||0,week_day:Number($('nWDay').value),week_hour:Number(($('nWTime').value||'21:00').split(':')[0]),week_minute:Number(($('nWTime').value||'21:00').split(':')[1])||0,daily:$('nDaily').checked,weekly:$('nWeekly').checked});
+    toast('Bildirimler açık: '+[$('nDaily').checked?'her gün '+($('nTime').value||'21:00'):'',$('nWeekly').checked?DAYS[Number($('nWDay').value)]+' '+($('nWTime').value||'21:00')+' haftalık':''].filter(Boolean).join(', '));$('nOff').hidden=false;$('nTest').hidden=false;b.textContent='Kaydet';$('nState').textContent='✅ Bildirimler bu telefonda açık. Değişiklik yaparsanız “Kaydet”e basın.';
   }catch(e){console.error(e);$('nTxt').textContent='Bildirimler açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'}
   finally{b.disabled=false}
 });
