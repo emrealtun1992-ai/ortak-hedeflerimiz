@@ -59,7 +59,7 @@ function build(items: { col: string; id: string; data: any }[], person: string, 
       body: `${W.dn}/${W.tot} görev, ${dur(W.m)}.${gs.length ? ` Hedefler: ${ok}/${gs.length} yakalandı.` : ""} ${W.p >= 80 ? "Harika gidiyor!" : W.p >= 50 ? "İyi gidiyorsunuz, biraz daha!" : "Toparlamak için hâlâ vakit var."}` };
   }
   const D = stat(tasks.filter((t) => Number(t.day) === L.dayIdx));
-  if (!D.tot) return { title: `${DAYS[L.dayIdx]} raporu${name ? " · " + name : ""}`, body: "Bugün için planlı görev yok. Programınıza görev ekleyebilirsiniz." };
+  if (!D.tot) return null; // o gün görev yoksa bildirim gönderilmez
   return { title: `${DAYS[L.dayIdx]} raporu${name ? " · " + name : ""}: %${D.p}`,
     body: D.left.length ? `${D.dn}/${D.tot} görev yapıldı. Kalan: ${D.left.slice(0, 3).join(", ")}${D.left.length > 3 ? "…" : ""}` : `Bugünkü ${D.tot} görevin hepsi tamam, tebrikler! (${dur(D.m)})` };
 }
