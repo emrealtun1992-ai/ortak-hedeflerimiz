@@ -236,13 +236,18 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 <div id="onb" hidden><div class="wrap">
   <h1>Ortak hedeflerimiz</h1>
   <p>Günlük rutinlerinizi ve haftalık hedeflerinizi birlikte takip edin.</p>
-  <div class="box" id="onbNew"><h2>Yeni başlıyorum</h2><span class="note" style="margin:0" id="onbNewTxt">Kendi grubunuzu kurun. Size bir aile kodu verilir, eşiniz o kodla katılır.</span>
+  <div class="box" id="onbNew"><h2>Yeni başlıyorum</h2><span class="note" style="margin:0" id="onbNewTxt">Kendi grubunuzu kurun. Size bir grup kodu verilir; birlikte takip etmek istediğiniz kişi o kodla katılır.</span>
     <label>Adınız<input id="oName" maxlength="20" placeholder="Örn. Emre" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oCreate">Grubumu kur</button></div>
-  <div class="box" id="onbJoin"><h2>Aile kodum var</h2><span class="note" style="margin:0">Eşinizin uygulamasında, sağ üstteki “Aile kodu” düğmesinde yazar.</span>
-    <label>Aile kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
-    <label>Adınız<input id="oName2" maxlength="20" placeholder="Örn. Ayşe" autocomplete="given-name"></label>
+  <div class="box" id="onbJoin"><h2>Grup kodum var</h2><span class="note" style="margin:0">Sizi davet eden kişi kodu size gönderir. Kod, onun uygulamasında Ayarlar’da yazar.</span>
+    <label>Grup kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
+    <label>Adınız<input id="oName2" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oJoin">Katıl</button></div>
+  <div class="box" id="onbCode" hidden><h2>Grubunuz hazır</h2><span class="note" style="margin:0">Birlikte takip etmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açınca “Grup kodum var” bölümüne yazacak.</span>
+    <div id="oCodeShow" style="font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;padding:12px 0;font-variant-numeric:tabular-nums"></div>
+    <button type="button" id="oShare">Kodu gönder</button>
+    <button type="button" class="pri" id="oGo">Devam</button>
+    <span class="note" style="margin:0">Kodu sonra da Ayarlar’da bulabilirsiniz.</span></div>
   <p class="note warn" id="oErr" hidden style="color:#fff;background:rgba(0,0,0,.2);padding:10px 14px;border-radius:14px"></p>
 </div></div>
 
@@ -264,8 +269,8 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <hr style="border:0;border-top:2px solid var(--line);width:100%">
     <section id="memSec" hidden><h2>Üyeler</h2><ul class="mlist" id="mList"></ul><p class="note" id="mNote" style="margin:6px 0 0"></p>
     <hr style="border:0;border-top:2px solid var(--line);width:100%"></section>
-    <h2>Aile kodu</h2>
-    <p class="note" id="gTxt" style="margin:0">Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.</p>
+    <h2>Grup kodu</h2>
+    <p class="note" id="gTxt" style="margin:0">Davet ettiğiniz kişi uygulamayı açıp “Grup kodum var” bölümüne bu kodu yazınca aynı gruba katılır.</p>
     <div class="code" id="gCode"></div>
     <div class="btns"><button type="button" class="ghost" id="gNew" hidden>Kodu yenile</button><button type="button" id="gCopy">Kodu kopyala</button></div>
     <hr style="border:0;border-top:2px solid var(--line);width:100%">
@@ -390,7 +395,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 const DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 const DS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-const CATS=[["birikim","Birikim"],["aliskanlik","Alışkanlık"],["saglik","Sağlık"],["ev","Ev ve aile"],["diger","Diğer"]];
+const CATS=[["birikim","Birikim"],["aliskanlik","Alışkanlık"],["saglik","Sağlık"],["ev","Ev ve yaşam"],["diger","Diğer"]];
 const catName=k=>(CATS.find(c=>c[0]===k)||CATS[4])[1];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -673,15 +678,15 @@ const emoSel=(id,cur)=>`<select id="${id}" aria-label="Simge"><option value="">B
 const colSel=(id,cur)=>`<select id="${id}" aria-label="Renk">${COLS.map(c=>`<option value="${c[0]}"${c[0]===cur?' selected':''}>${c[1]}</option>`).join('')}</select>`;
 function renderPeople(){
   const set=names.a||names.b;
-  if(set&&!peopleEdit){$('people').innerHTML=names.a&&names.b||!canWrite?'':ME()?`<div class="pline">Eşinizi davet edin: Ayarlar’daki aile kodunu gönderin.</div>`:`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">Eşinizin adını ekleyin</button></div>`;return}
+  if(set&&!peopleEdit){$('people').innerHTML=names.a&&names.b||!canWrite?'':ME()?`<div class="pline">Birini davet edin: Ayarlar’daki grup kodunu gönderin.</div>`:`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">İkinci kişiyi ekleyin</button></div>`;return}
   if(!canWrite){$('people').innerHTML='';return}
   const mine=ME();
-  if(mine){$('people').innerHTML=`<div class="pcard"><b>Sizin profiliniz</b><span class="note" style="margin:0">Adınızı, simgenizi ve renginizi seçin. Eşiniz kendi profilini kendi telefonundan düzenler.</span>
+  if(mine){$('people').innerHTML=`<div class="pcard"><b>Sizin profiliniz</b><span class="note" style="margin:0">Adınızı, simgenizi ve renginizi seçin. Gruptaki diğer kişi kendi profilini kendi telefonundan düzenler.</span>
     <div class="pp"><label>Adınız<input id="nMe" maxlength="20" value="${esc(names[mine])}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEMe',look['e'+mine])}${colSel('nCMe',look['c'+mine])}</div></div>
     <div class="btns">${set?'<button type="button" id="nCancel">Vazgeç</button>':''}<button type="button" class="pri" id="nSaveMe">Kaydet</button></div></div>`;return}
   $('people').innerHTML=`<div class="pcard"><b>Kimler kullanıyor?</b><span class="note" style="margin:0">Adınızı, size ait bir simge ve renk seçin. İşaretlerde ve raporlarda kimin ne yaptığı böylece hemen anlaşılır.</span>
     <div class="pp"><label>Sizin adınız<input id="nA" maxlength="20" value="${esc(names.a)}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEA',look.ea)}${colSel('nCA',look.ca)}</div></div>
-    <div class="pp"><label>Eşinizin adı<input id="nB" maxlength="20" value="${esc(names.b)}" placeholder="Örn. Ayşe"></label><div class="row">${emoSel('nEB',look.eb)}${colSel('nCB',look.cb)}</div></div>
+    <div class="pp"><label>İkinci kişinin adı<input id="nB" maxlength="20" value="${esc(names.b)}" placeholder="Adı"></label><div class="row">${emoSel('nEB',look.eb)}${colSel('nCB',look.cb)}</div></div>
     <div class="btns">${set?'<button type="button" id="nCancel">Vazgeç</button>':''}<button type="button" class="pri" id="nSave">Kaydet</button></div></div>`;
 }
 $('people').addEventListener('click',async e=>{
@@ -991,7 +996,7 @@ $('list').addEventListener('click',e=>{
 });
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('qin')){e.preventDefault();quickAdd(Number(e.target.dataset.day));return}if(e.key==='Enter'&&e.target.id==='qIn'){e.preventDefault();addProgress(e.target.closest('li').dataset.id)}else if(e.key==='Escape'&&e.target.id==='qIn'){openAdd=null;render()}});
 
-/* ---------- Grup (aile kodu) ---------- */
+/* ---------- Grup (grup kodu) ---------- */
 function onbErr(t){$('oErr').hidden=!t;$('oErr').textContent=t||''}
 const getOnce=ref=>new Promise(r=>{const u=ref.onSnapshot(s=>{setTimeout(()=>u&&u(),0);r(s)})});
 function onboarding(){
@@ -1008,13 +1013,21 @@ function onboarding(){
     $('oCreate').onclick=async()=>{
       const name=$('oName').value.trim();if(!name){$('oName').focus();return}
       $('oCreate').disabled=true;onbErr('');
-      try{await AppStore.createGroup();await done(name,'a')}
+      try{await AppStore.createGroup();
+        const code=AppStore.cloud&&AppStore.group&&AppStore.group.code;
+        if(!code){await done(name,'a');return}
+        $('onbNew').hidden=$('onbJoin').hidden=true;$('onbCode').hidden=false;
+        $('oCodeShow').textContent=code.replace(/(.{4})(.+)/,'$1 $2');
+        $('oShare').onclick=async()=>{const text='Ortak hedeflerimiz uygulamasında grubuma katıl. Grup kodu: '+code+'\n'+location.origin+location.pathname;
+          try{if(navigator.share){await navigator.share({title:'Ortak hedeflerimiz',text});return}}catch(err){if(err&&err.name==='AbortError')return}
+          try{await navigator.clipboard.writeText(text);toast('Kod ve davet yazısı kopyalandı')}catch(err){toast('Kod: '+code)}};
+        $('oGo').onclick=()=>done(name,'a');}
       catch(e){console.error(e);onbErr('Grup kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
       finally{$('oCreate').disabled=false}
     };
     $('oJoin').onclick=async()=>{
       const code=$('oCode').value.trim(),name=$('oName2').value.trim();
-      if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Aile kodunu eksiksiz yazın.');return}
+      if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Grup kodunu eksiksiz yazın.');return}
       if(!name){$('oName2').focus();return}
       $('oJoin').disabled=true;onbErr('');
       try{await AppStore.joinGroup(code);await done(name,AppStore.me||'b')}
@@ -1027,7 +1040,7 @@ $('gearBtn').addEventListener('click',()=>{
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
   $('gCode').hidden=!(g&&g.code);$('gCopy').hidden=!(g&&g.code);
-  $('gTxt').textContent=g&&g.code?'Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
+  $('gTxt').textContent=g&&g.code?'Davet ettiğiniz kişi uygulamayı açıp “Grup kodum var” bölümüne bu kodu yazınca aynı gruba katılır.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
   renderNotif();renderMembers();
   $('dlgG').showModal();
 });
@@ -1038,7 +1051,7 @@ async function renderMembers(){
   let ms=[];try{ms=await AppStore.members()}catch(e){$('mList').innerHTML='';$('mNote').textContent='Üye listesi şu an alınamadı.';return}
   const owner=ms.some(m=>m.me&&m.role==='owner');
   $('mList').innerHTML=ms.map(m=>`<li class="${esc(m.slot)}"><span class="av">${esc(isP(m.slot)?pIcon(m.slot):'?')}</span><span class="nm">${esc(isP(m.slot)?names[m.slot]||'İsimsiz':'Üye')}${m.me?' (siz)':''}<small>${m.role==='owner'?'Grup sahibi':'Üye'}</small></span>${owner&&!m.me?`<button type="button" data-rm="${esc(m.user_id)}" data-slot="${esc(m.slot)}">${rmArm===m.user_id?'Emin misiniz?':'Gruptan çıkar'}</button>`:''}</li>`).join('');
-  $('mNote').textContent=owner?(ms.length<2?'Eşiniz aile koduyla katılınca burada görünür.':'Çıkardığınız kişinin kişisel görevleri silinir ve aile kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
+  $('mNote').textContent=owner?(ms.length<2?'Davet ettiğiniz kişi grup koduyla katılınca burada görünür.':'Çıkardığınız kişinin kişisel görevleri silinir ve grup kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
   $('gNew').hidden=!owner;
 }
 $('mList').addEventListener('click',async e=>{
@@ -1048,10 +1061,10 @@ $('mList').addEventListener('click',async e=>{
   try{await AppStore.removeMember(b.dataset.rm);const sl=b.dataset.slot;
     if(isP(sl)){try{await sCol.doc('people').update({[sl]:'',['e'+sl]:''})}catch(e){}}
     const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');
-    toast('Üye çıkarıldı, aile kodu yenilendi');refreshStats();renderMembers()}
+    toast('Üye çıkarıldı, grup kodu yenilendi');refreshStats();renderMembers()}
   catch(err){console.error(err);$('mNote').textContent='Çıkarılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';b.disabled=false}
 });
-$('gNew').addEventListener('click',async()=>{try{const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');toast('Yeni aile kodu oluşturuldu; eski kod artık çalışmaz')}catch(e){toast('Kod yenilenemedi')}});
+$('gNew').addEventListener('click',async()=>{try{const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');toast('Yeni grup kodu oluşturuldu; eski kod artık çalışmaz')}catch(e){toast('Kod yenilenemedi')}});
 $('gNames').addEventListener('click',()=>{$('dlgG').close();tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');peopleEdit=true;renderPeople();render();scrollTo(0,0);$('nA')?.focus()});
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
 let leaveArm=false;
@@ -1108,7 +1121,7 @@ let scrolled=false;
 (async()=>{
   const t=setTimeout(()=>status('Verilere şu an ulaşılamıyor; bağlantı gelince kendiliğinden yenilenecek.',true),10000);
   const ok=await AppStore.init();
-  if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir aile koduyla katılabilirsiniz.'}await onboarding();}
+  if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir grup koduyla katılabilirsiniz.'}await onboarding();}
   db=AppStore.db;
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');
   bCol=db.collection('books');

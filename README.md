@@ -5,7 +5,7 @@ Günlük rutinleri ve haftalık hedefleri birlikte takip etmek için telefona ku
 - Haftalık program: her gün için süreli görevler, kişi kişi işaretleme
 - Haftalık hedefler: haftada kaç kez yapılacağı, önceki haftalar ve üst üste seri
 - Büyük hedefler: birikim gibi uzun vadeli hedeflerde ilerleme
-- Aile kodu: her grup kendi verisini görür; eşler aynı kodla bağlanır
+- Grup kodu: her grup kendi verisini görür; üyeler aynı kodla bağlanır
 - İnternetsiz açılır (son kaydedilen veriler gösterilir)
 
 ## Kurulum (telefonda)

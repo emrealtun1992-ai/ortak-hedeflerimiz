@@ -1,4 +1,4 @@
-/* Veri katmanı: Supabase (ortak, aile kodlu) ya da bu telefonda yerel kayıt.
+/* Veri katmanı: Supabase (ortak, grup kodlu) ya da bu telefonda yerel kayıt.
    Sayfanın geri kalanı küçük bir "db" arayüzü kullanır:
    db.collection(ad).onSnapshot(cb) / .doc(id).set|update|delete|onSnapshot */
 (function () {
