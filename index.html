@@ -293,6 +293,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
 .task.pre{opacity:.5}.task.pre .tx b{font-weight:700}.prei{width:44px;height:44px;display:grid;place-items:center;font-size:20px;flex:none}
 .gdays .pre{opacity:.35;text-decoration:line-through}
+.shlink{display:flex;align-items:center;gap:8px;background:var(--track);border-radius:14px;padding:6px 6px 6px 12px;font-weight:800;font-size:14px}.shlink span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shlink button{min-height:36px;padding:0 12px;font-size:14px}
 .gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900;white-space:nowrap}.gsec{gap:10px}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
 .adm-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}.adm-sum div{background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px;font-size:12px;font-weight:800;color:var(--mute)}.adm-sum b{display:block;font-size:24px;color:var(--ink)}
 .adm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.adm li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px 12px}
@@ -403,6 +404,10 @@ body.planning #newBtn{display:none!important}
     <small style="color:var(--mute);font-weight:800;margin-bottom:-4px">Menünüz böyle görünecek:</small>
     <div class="tprev" id="tPrev" aria-hidden="true"></div>
     </section>
+    <section class="sbox"><h2>Uygulamayı paylaş</h2>
+    <p class="note" style="margin:0">Arkadaşlarınıza gönderin; kendi rutinlerini kendileri takip eder. Sizin rutinleriniz onlara görünmez.</p>
+    <div class="shlink"><span id="appLink"></span><button type="button" id="lnCopy">Kopyala</button></div>
+    <button type="button" class="pri" id="lnShare">📤 Bağlantıyı gönder</button></section>
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
     <button type="button" id="admBtn" hidden>👥 Kullanıcılar (yalnızca siz görürsünüz)</button>
@@ -1387,7 +1392,12 @@ $('gOut').addEventListener('click',async()=>{const acc=await AppStore.account().
     $('gOut').textContent=hasMail?'Evet, çıkış yap':'Yine de çıkış yap (rutinler kaybolur)';
     setTimeout(()=>{outArm=false;$('gOut').textContent='Çıkış yap';$('outMsg').hidden=true},9000);return}
   $('gOut').disabled=true;try{await AppStore.logout()}catch(e){console.error(e)}location.reload()});
-$('gearBtn').addEventListener('click',()=>{fillProfile();$('outW').hidden=!AppStore.cloud;AppStore.isAdmin().then(a=>{$('admBtn').hidden=!a}).catch(()=>{});
+const APP_URL=location.origin+location.pathname.replace(/index\.html$/,'');
+const shareText='Rutinlerim ile günlük rutinlerimi ve hedeflerimi takip ediyorum. Sen de dene, ücretsiz: ';
+$('lnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(APP_URL);toast('Bağlantı kopyalandı')}catch(e){toast(APP_URL)}});
+$('lnShare').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:'Rutinlerim',text:shareText,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(shareText+APP_URL);toast('Davet yazısı kopyalandı, istediğiniz yere yapıştırın')}catch(e){toast(APP_URL)}});
+$('gearBtn').addEventListener('click',()=>{fillProfile();$('appLink').textContent=APP_URL.replace(/^https?:\/\//,'');$('outW').hidden=!AppStore.cloud;AppStore.isAdmin().then(a=>{$('admBtn').hidden=!a}).catch(()=>{});
   try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage('version')}catch(e){}
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
