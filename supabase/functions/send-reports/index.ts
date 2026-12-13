@@ -27,25 +27,29 @@ function local(tz: string) {
   const ymd = `${p.year}-${p.month}-${p.day}`;
   const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday);
   const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - wd);
-  return { ymd, hour: Number(p.hour), minute: Number(p.minute), dayIdx: wd, weekKey: d.toISOString().slice(0, 10) };
+  return { ymd, hour: Number(p.hour), minute: Number(p.minute), dayIdx: wd, weekKey: d.toISOString().slice(0, 10), tz };
 }
 
 const prevWeek = (k: string) => { const d = new Date(k + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
-type Task = { name: string; day: number; mins?: number; who?: string; goal?: string; done?: Record<string, unknown> };
+type Task = { name: string; day: number; mins?: number; who?: string; goal?: string; created?: number; done?: Record<string, unknown> };
 const dur = (m: number) => { m = Math.round(m || 0); if (!m) return "0 dk"; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} saat${r ? " " + r + " dk" : ""}` : `${r} dk`; };
 
 function build(items: { col: string; id: string; data: any }[], person: string, L: ReturnType<typeof local>, weekly: boolean) {
-  const tasks: Task[] = items.filter((i) => i.col === "tasks").map((i) => ({ ...i.data, id: i.id }));
+  const tasks0: Task[] = items.filter((i) => i.col === "tasks").map((i) => ({ ...i.data, id: i.id }));
   const goals = items.filter((i) => i.col === "weekly").map((i) => ({ ...i.data, id: i.id }));
   const ppl = items.find((i) => i.col === "settings" && i.id === "people")?.data || {};
   const SL = ["a", "b", "c", "d", "e", "f", "h", "k"];
-  let people = SL.filter((k) => ppl[k]); if (!people.length) people = ["_"];
+  let people = SL.filter((k) => ppl[k]); if (person && SL.includes(person) && !people.includes(person)) people.push(person); if (!people.length) people = ["_"];
+  // Milat: görev eklendiği günden önceki günlerde sayılmaz
+  const cfmt = new Intl.DateTimeFormat("en-CA", { timeZone: L.tz, year: "numeric", month: "2-digit", day: "2-digit" });
+  const live = (t: Task) => { if (!t.created) return true; const d = new Date(L.weekKey + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + Number(t.day || 0)); return d.toISOString().slice(0, 10) >= cfmt.format(new Date(Number(t.created))); };
   const slots = (t: Task) => (SL.includes(t.who) && people.includes(t.who) ? [t.who] : people);
   const doneBy = (t: Task, p: string) => { const v: any = t.done?.[L.weekKey]; return v === true || !!(v && typeof v === "object" && v[p]); };
   const who = person && people.includes(person) ? [person] : people;
   const stat = (list: Task[]) => { let tot = 0, dn = 0, m = 0; const left: string[] = [];
     for (const t of list) for (const q of slots(t)) { if (!who.includes(q)) continue; tot++; if (doneBy(t, q)) { dn++; m += Number(t.mins) || 0; } else left.push(t.name); }
     return { tot, dn, m, left, p: tot ? Math.round((dn / tot) * 100) : 0 }; };
+  const tasks = tasks0.filter(live);
   const name = who.length === 1 && who[0] !== "_" ? ppl[who[0]] : "";
 
   if (weekly) {

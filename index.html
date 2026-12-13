@@ -410,7 +410,7 @@ body.planning #newBtn{display:none!important}
 
 <header><div class="wrap">
   <span class="hdate" id="hDate"></span>
-  <h1>Rutinlerim</h1>
+  <h1 id="hTitle">Rutinlerim</h1>
   <div class="hero">
     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="rt" cx="60" cy="60" r="52"/><circle class="rf" id="ringF" cx="60" cy="60" r="52"/></svg><div class="rv"><b id="s1">%0</b><span id="s1l">bu hafta</span></div></div>
     <div class="hs">
@@ -1108,7 +1108,7 @@ function renderGoals(){
     </li>`};
   const solo=!ME()&&people().length<2,mine=solo?shown:shown.filter(g=>isP(g.who)),sh=solo?[]:shown.filter(g=>!isP(g.who));
   const grp=people().length>1;
-  $('list').innerHTML=(solo?'':`<li class="gsec"><h2>Hedeflerim</h2><span>Yalnızca siz görürsünüz</span></li>`)+(mine.length?mine.map(card).join(''):solo?'':`<li class="gnone">Henüz kişisel hedefiniz yok. “+” ile ekleyin.</li>`)
+  $('list').innerHTML=(solo?'':`<li class="gsec"><h2>🔒 Kişisel</h2><span>Yalnızca siz görürsünüz</span></li>`)+(mine.length?mine.map(card).join(''):solo?'':`<li class="gnone">Henüz kişisel hedefiniz yok. “+” ile ekleyin.</li>`)
     +(solo?'':`<li class="gsec"><h2>👥 Ortak Hedefler</h2><span>${grp?'Grubunuzla birlikte':'Birlikte yürüttüğünüz hedefler'}</span></li>`+(sh.length?sh.map(card).join(''):`<li class="gnone">${grp?'Bir hedefi birlikte yürütmek için hedef eklerken “Ortak hedef”i seçin.':'Ortak hedef için önce birini davet edin: Ayarlar › Davet kodu. Kodu paylaştığınız kişi uygulamayı açınca “Davet kodum var”a yazar.'}</li>`));
   if(openAdd){const q=$('qIn');if(q)q.focus()}
 }
@@ -1210,7 +1210,7 @@ function heroPeople(key){
 function render(){
   const now=new Date();$('hDate').textContent=DAYS[todayIdx()]+', '+now.getDate()+' '+MONTHS[now.getMonth()];
   renderSeg();
-  $('report').hidden=tab!=='rapor';document.querySelector('header').classList.toggle('rp',tab==='rapor');$('books').hidden=tab!=='kitap';$('strip').hidden=true;if(tab!=='program')$('focus').innerHTML='';
+  $('report').hidden=tab!=='rapor';document.querySelector('header').classList.toggle('rp',tab==='rapor');$('hTitle').textContent={program:'Rutinlerim',rapor:'Raporum',kitap:'Kitaplarım'}[tab]||'Hedeflerim';$('books').hidden=tab!=='kitap';$('strip').hidden=true;if(tab!=='program')$('focus').innerHTML='';
   if(tab==='rapor'){for(const id of ['wgSec','list','tableWrap','filters','view','newBtn'])$(id).hidden=true;$('week').hidden=false;$('hPeople').innerHTML='';renderReport();return}
   if(tab==='kitap'){for(const id of ['wgSec','list','tableWrap','filters','view','week'])$(id).hidden=true;$('hPeople').innerHTML='';$('newBtn').hidden=!canWrite;$('newBtn').textContent='+';$('newBtn').setAttribute('aria-label','Yeni kitap');renderBooks();return}
   if(tab==='hedef')$('hPeople').innerHTML='';
