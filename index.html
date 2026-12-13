@@ -353,6 +353,7 @@ body.planning #newBtn{display:none!important}
 
 <dialog id="dlgAdm" class="sheet"><form method="dialog">
   <div class="shead"><h2>Kullanıcılar</h2><button type="submit">Kapat</button></div>
+  <a class="pri" href="admin.html" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:14px;background:var(--band);color:#fff;font-weight:800;margin:0 0 12px">📊 Yönetim panelini aç</a>
   <div id="admBody"></div>
 </form></dialog>
 <dialog id="dlgInst"><form method="dialog">
@@ -1393,8 +1394,8 @@ const agoTxt=t=>{if(!t)return '—';const m=Math.round((Date.now()-new Date(t))/
 $('admBtn').addEventListener('click',async()=>{$('admBody').innerHTML='<p class="note">Yükleniyor…</p>';$('dlgAdm').showModal();
   try{const r=await AppStore.adminUsers();const day=r.filter(x=>x.last_seen&&Date.now()-new Date(x.last_seen)<864e5).length,wk=r.filter(x=>x.last_seen&&Date.now()-new Date(x.last_seen)<7*864e5).length;
     $('admBody').innerHTML=`<div class="adm-sum"><div><b>${r.length}</b>toplam kullanıcı</div><div><b>${day}</b>son 24 saatte</div><div><b>${wk}</b>son 7 günde</div></div>
-    <ul class="adm">${r.map(x=>`<li><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-postasız (bu cihaza bağlı)'}</small><small>${x.routines} rutin · ${x.goals} hedef${x.group_size>1?' · '+x.group_size+' kişilik grup':''}</small></div><span class="when">${esc(agoTxt(x.last_seen))}<small>katıldı ${esc(new Date(x.created_at).toLocaleDateString('tr-TR'))}</small></span></li>`).join('')}</ul>
-    <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada gösterilmez; yalnızca sayıları görünür.</p>`}
+    <ul class="adm">${r.map(x=>`<li><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small><small>${x.routines} rutin · ${x.goals} hedef${x.group_size>1?' · '+x.group_size+' kişilik grup':''}</small></div><span class="when">${esc(agoTxt(x.last_seen))}<small>katıldı ${esc(new Date(x.created_at).toLocaleDateString('tr-TR'))}</small></span></li>`).join('')}</ul>
+    <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada gösterilmez; yalnızca sayıları görünür. “E-posta eklememiş” kişilerin rutinleri yalnızca kullandıkları telefonda durur.</p>`}
   catch(e){console.error(e);$('admBody').innerHTML='<p class="note warn">Liste alınamadı. İnternet bağlantınızı kontrol edin.</p>'}});
 let outArm=false;
 $('gOut').addEventListener('click',async()=>{const acc=await AppStore.account().catch(()=>null),hasMail=!!(acc&&acc.email);

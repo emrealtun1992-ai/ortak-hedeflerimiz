@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e7490">
+<title>Rutinlerim · Yönetim paneli</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f3f8fa,#0b161a);--card:light-dark(#fff,#15262d);--ink:light-dark(#16323b,#e4f3f6);--mute:light-dark(#5b7680,#9bb7c0);
+--band:#0e7490;--fill:light-dark(#0e7490,#2cc5d6);--sun:#fb7185;--line:light-dark(#dcebef,#24404a);--track:light-dark(#e1f0f3,#1f3740);--done:light-dark(#0f9d74,#34d399)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Nunito,system-ui,-apple-system,sans-serif}
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 22px;border-radius:0 0 26px 26px}
+header .in{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.3px;flex:1}
+header small{display:block;font-size:13px;font-weight:600;opacity:.85}
+header a,header button{color:#fff;background:rgba(255,255,255,.18);border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+main{max-width:1080px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.kpi b{display:block;font-size:30px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:13px;font-weight:700}
+.kpi em{display:block;font-style:normal;color:var(--mute);font-size:12px;margin-top:4px}
+.kpi.hi{background:var(--band);color:#fff;border-color:transparent}.kpi.hi span,.kpi.hi em{color:rgba(255,255,255,.85)}
+h2{font-size:16px;font-weight:900;margin:26px 4px 10px}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.chart h3{margin:0 0 2px;font-size:15px}.chart p{margin:0 0 10px;color:var(--mute);font-size:13px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;background:var(--fill);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars i.z{background:var(--track)}
+.bars i.t{background:var(--sun)}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-top:4px}
+.dist{display:flex;flex-direction:column;gap:10px}
+.dist div{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.dist s{display:block;height:12px;border-radius:99px;background:var(--track);overflow:hidden;text-decoration:none}
+.dist s u{display:block;height:100%;background:var(--fill);border-radius:99px}
+.dist b{text-align:right;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 4px 10px}
+.tools input{flex:1;min-width:180px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--card);border-color:transparent}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:800;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+td.n{font-variant-numeric:tabular-nums;text-align:right}th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--track);color:var(--band);display:grid;place-items:center;font-weight:900;flex:none}
+.who small{display:block;color:var(--mute);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--track);color:var(--mute)}
+.tag.ok{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--line)}.dot.on{background:var(--done)}
+.tbl{padding:4px 6px;overflow-x:auto}
+@media (max-width:640px){.hide-s{display:none}header h1{flex-basis:100%}header a,header button{padding:6px 12px;font-size:13px}}
+.note{color:var(--mute);font-size:13px;margin:14px 4px}
+.login{max-width:400px;margin:30px auto}
+.login label{display:block;font-weight:700;font-size:14px;margin-top:12px}
+.login input{width:100%;margin-top:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font:inherit}
+.login button{width:100%;margin-top:16px;border:0;border-radius:14px;padding:13px;background:var(--band);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.err{color:#e11d48;font-weight:700;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Yönetim paneli<small id="sub">Rutinlerim</small></h1><button type="button" id="reload" hidden>↻ Yenile</button><button type="button" id="out" hidden>Panelden çık</button><a href="./">Uygulamaya dön</a></div></header>
+<main id="main"><p class="note">Yükleniyor…</p></main>
+<script src="config.js"></script>
+<script src="vendor/supabase-2.120.0.js"></script>
+<script>
+(()=>{
+const CFG=window.APP_CONFIG||{},$=id=>document.getElementById(id),main=$('main');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n||0).toLocaleString('tr-TR');
+const ago=t=>{if(!t)return '—';const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'şimdi':m<60?m+' dk önce':m<1440?Math.round(m/60)+' saat önce':Math.round(m/1440)+' gün önce'};
+const dt=t=>t?new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'—';
+// Uygulamanın kendi oturumu (aynı tarayıcıda açıksa); yönetici değilse ayrı bir panel oturumu açılır, uygulamanınki değişmez.
+const appSb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+const panelSb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'rutin-panel'}});
+let sb=null,data=null,filter='all',q='';
+async function adminOn(c){try{const{data:s}=await c.auth.getSession();if(!s||!s.session)return false;const{data:r,error}=await c.rpc('is_admin');return !error&&!!r}catch(e){return false}}
+async function start(){
+  if(await adminOn(panelSb))sb=panelSb;else if(await adminOn(appSb))sb=appSb;
+  if(!sb)return loginForm();
+  $('reload').hidden=false;$('out').hidden=sb!==panelSb;load();
+}
+function loginForm(msg){
+  main.innerHTML=`<div class="card login"><h2 style="margin:0 0 4px">Yönetici girişi</h2><p class="note" style="margin:0">Bu sayfa yalnızca uygulamanın yöneticisi içindir. Uygulamada kullandığınız e-posta ve şifreyle girin.</p>
+  <form id="lf"><label>E-posta<input id="le" type="email" autocomplete="username" inputmode="email" required></label>
+  <label>Şifre<input id="lp" type="password" autocomplete="current-password" required></label>
+  <button type="submit" id="lb">Giriş yap</button><div class="err" id="lerr">${msg?esc(msg):''}</div></form></div>`;
+  $('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('lb').textContent='Giriş yapılıyor…';$('lerr').textContent='';
+    const{error}=await panelSb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+    if(error){$('lb').disabled=false;$('lb').textContent='Giriş yap';$('lerr').textContent=/invalid|credentials/i.test(error.message)?'E-posta ya da şifre yanlış.':'Giriş yapılamadı: '+error.message;return}
+    if(!(await adminOn(panelSb))){await panelSb.auth.signOut();return loginForm('Bu hesabın yönetici yetkisi yok.')}
+    sb=panelSb;$('reload').hidden=false;$('out').hidden=false;load()};
+}
+async function load(){
+  $('sub').textContent='Güncelleniyor…';
+  const{data:r,error}=await sb.rpc('admin_stats');
+  if(error){main.innerHTML=`<div class="card"><b>Veriler alınamadı.</b><p class="note">${esc(error.message)}</p></div>`;$('sub').textContent='Rutinlerim';return}
+  data=r;$('sub').textContent='Son güncelleme '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});render();
+}
+function bars(arr,cls){const mx=Math.max(1,...arr.map(x=>x.n));const last=arr.length-1;
+  return `<div class="bars">${arr.map((x,i)=>`<i class="${x.n?(i===last?'t':''):'z'}" style="height:${x.n?Math.max(4,x.n/mx*100):2}%" title="${esc(dt(x.d))}: ${x.n}"></i>`).join('')}</div>
+  <div class="axis"><span>${esc(dt(arr[0]&&arr[0].d))}</span><span>en çok ${mx}</span><span>bugün</span></div>`}
+function render(){
+  const d=data,gs=d.group_sizes||{},memberGroups=Object.values(gs).reduce((a,b)=>a+b,0),empty=Math.max(0,d.groups-memberGroups);
+  const h=Math.floor((d.week_minutes||0)/60),m=Math.round((d.week_minutes||0)%60);
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const distRows=[['Tek kişilik',gs['1']||0],['2 kişilik',gs['2']||0],['3 kişi ve üstü',gs['3+']||0],['Boş grup',empty]];
+  const dmax=Math.max(1,...distRows.map(x=>x[1]));
+  main.innerHTML=`
+  <div class="grid">
+    <div class="card kpi hi"><span>Toplam kullanıcı</span><b>${nf(d.users)}</b><em>${nf(d.with_email)} kişi e-posta eklemiş</em></div>
+    <div class="card kpi"><span>Bugün aktif</span><b>${nf(d.active_1)}</b><em>son 24 saat</em></div>
+    <div class="card kpi"><span>Bu hafta aktif</span><b>${nf(d.active_7)}</b><em>son 7 gün</em></div>
+    <div class="card kpi"><span>Bu ay aktif</span><b>${nf(d.active_30)}</b><em>son 30 gün</em></div>
+  </div>
+  <h2>Kullanım</h2>
+  <div class="grid">
+    <div class="card kpi"><span>Görev</span><b>${nf(d.tasks)}</b><em>haftada ${h} sa ${m?m+' dk':''} planlı</em></div>
+    <div class="card kpi"><span>Tamamlanan işaret</span><b>${nf(d.ticks)}</b><em>görevlerdeki ✓ toplamı</em></div>
+    <div class="card kpi"><span>Rutin hedefi</span><b>${nf(d.routines)}</b><em>haftalık takip</em></div>
+    <div class="card kpi"><span>Büyük hedef</span><b>${nf(d.goals)}</b><em>${nf(d.shared_goals)} tanesi ortak</em></div>
+    <div class="card kpi"><span>Bildirimi açık</span><b>${nf(d.push_users)}</b><em>kullanıcıların %${pct(d.push_users,d.users)}'i</em></div>
+  </div>
+  <h2>Son 30 gün</h2>
+  <div class="two">
+    <div class="card chart"><h3>Yeni kullanıcılar</h3><p>Her gün uygulamaya ilk kez giren kişi sayısı</p>${bars(d.new_by_day||[])}</div>
+    <div class="card chart"><h3>Son görülme</h3><p>Kişilerin uygulamayı en son kullandığı gün</p>${bars(d.active_by_day||[])}</div>
+  </div>
+  <h2>Gruplar <span class="tag">${nf(d.groups)} grup</span></h2>
+  <div class="card dist">${distRows.map(([l,n])=>`<div><span>${l}</span><s><u style="width:${n/dmax*100}%"></u></s><b>${n}</b></div>`).join('')}</div>
+  <h2>Kullanıcılar</h2>
+  <div class="tools"><input id="qs" type="search" placeholder="İsim ya da e-posta ara" value="${esc(q)}">
+    ${[['all','Hepsi'],['act','Bu hafta aktif'],['mail','E-postalı'],['nomail','E-postasız']].map(([k,l])=>`<button type="button" class="chip${filter===k?' on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+  <div class="card tbl" id="tbl"></div>
+  <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada görünmez, yalnızca sayıları görünür. E-postalar gizlenmiş olarak gösterilir. "E-posta eklememiş" kişilerin rutinleri yalnızca kullandıkları telefonda durur; telefonu değiştirirlerse ulaşamazlar.</p>`;
+  $('qs').oninput=e=>{q=e.target.value;table()};
+  main.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;main.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));table()});
+  table();
+}
+function table(){
+  const ql=q.trim().toLocaleLowerCase('tr');
+  const rows=(data.list||[]).filter(x=>{
+    if(filter==='act'&&!(x.la&&Date.now()-new Date(x.la)<7*864e5))return false;
+    if(filter==='mail'&&!x.email)return false;if(filter==='nomail'&&x.email)return false;
+    return !ql||(x.name||'').toLocaleLowerCase('tr').includes(ql)||(x.email||'').toLowerCase().includes(ql)});
+  $('tbl').innerHTML=rows.length?`<table><thead><tr><th>Kişi</th><th>Son görülme</th><th class="n">Görev</th><th class="n hide-s">Hedef</th><th class="hide-s">Grup</th><th class="hide-s">Bildirim</th><th class="hide-s">Katıldı</th></tr></thead><tbody>
+  ${rows.map(x=>{const on=x.la&&Date.now()-new Date(x.la)<864e5;return `<tr><td><div class="who"><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small></div></div></td>
+  <td><span class="dot${on?' on':''}"></span>${esc(ago(x.la))}</td><td class="n">${x.tasks}</td><td class="n hide-s">${x.goals}</td><td class="hide-s">${x.gs?(x.gs>1?x.gs+' kişi':'Tek'):'<span class="tag">Henüz başlamadı</span>'}</td><td class="hide-s">${x.push?'<span class="tag ok">Açık</span>':'<span class="tag">Kapalı</span>'}</td><td class="hide-s">${esc(dt(x.ca))}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Bu filtreye uyan kişi yok.</p>';
+}
+$('reload').onclick=load;
+$('out').onclick=async()=>{await panelSb.auth.signOut();sb=null;$('out').hidden=true;$('reload').hidden=true;loginForm()};
+start();
+})();
+</script>
+</body>
+</html>
