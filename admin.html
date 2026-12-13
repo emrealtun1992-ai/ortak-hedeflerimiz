@@ -86,14 +86,14 @@ async function start(){
   $('reload').hidden=false;$('out').hidden=sb!==panelSb;load();
 }
 function loginForm(msg){
-  main.innerHTML=`<div class="card login"><h2 style="margin:0 0 4px">Yönetici girişi</h2><p class="note" style="margin:0">Bu sayfa yalnızca uygulamanın yöneticisi içindir. Uygulamada kullandığınız e-posta ve şifreyle girin.</p>
+  main.innerHTML=`<div class="card login"><h2 style="margin:0 0 4px">🔒 Uygulama sahibi girişi</h2><p class="note" style="margin:0">Bu sayfa yalnızca uygulamanın sahibine açıktır. Başka biri doğru şifreyle girse bile hiçbir bilgi göremez.</p>
   <form id="lf"><label>E-posta<input id="le" type="email" autocomplete="username" inputmode="email" required></label>
   <label>Şifre<input id="lp" type="password" autocomplete="current-password" required></label>
   <button type="submit" id="lb">Giriş yap</button><div class="err" id="lerr">${msg?esc(msg):''}</div></form></div>`;
   $('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('lb').textContent='Giriş yapılıyor…';$('lerr').textContent='';
     const{error}=await panelSb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
     if(error){$('lb').disabled=false;$('lb').textContent='Giriş yap';$('lerr').textContent=/invalid|credentials/i.test(error.message)?'E-posta ya da şifre yanlış.':'Giriş yapılamadı: '+error.message;return}
-    if(!(await adminOn(panelSb))){await panelSb.auth.signOut();return loginForm('Bu hesabın yönetici yetkisi yok.')}
+    if(!(await adminOn(panelSb))){await panelSb.auth.signOut();return loginForm('Bu sayfa yalnızca uygulama sahibine açıktır.')}
     sb=panelSb;$('reload').hidden=false;$('out').hidden=false;load()};
 }
 async function load(){
