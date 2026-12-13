@@ -131,7 +131,7 @@ language sql stable security definer set search_path = public as $$
   ppl as (select data from public.items where group_id = g and col = 'settings' and id = 'people'),
   sl as (select s from unnest(array['a','b']) s where coalesce((select data->>s from ppl), '') <> ''),
   occ as (
-    select sl.s as slot, (t.data->>'day')::int as day, coalesce((t.data->>'mins')::int, 0) as m,
+    select sl.s as slot, round((t.data->>'day')::numeric)::int as day, coalesce(round((t.data->>'mins')::numeric)::int, 0) as m,
            (t.data->'done'->wk = 'true'::jsonb or t.data->'done'->wk->>sl.s = 'true') as d
       from public.items t cross join sl
      where t.group_id = g and t.col = 'tasks'
