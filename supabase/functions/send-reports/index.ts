@@ -110,15 +110,18 @@ Deno.serve(async (req) => {
     if (!isMember(s)) continue; // gruptan ayrılmış kişinin eski aboneliği
     if (!cache.has(s.group_id)) { const { data } = await sb.from("items").select("col,id,data").eq("group_id", s.group_id); cache.set(s.group_id, data || []); }
     const items = cache.get(s.group_id)!;
-    const msgs = [];
-    if (dueD) msgs.push(build(items, s.person, L, false));
+    // Görev yoksa (rapor boşsa) gönderilmiş sayılmaz: gün içinde görev eklenirse saat aralığında yine gider.
+    const mD = dueD ? build(items, s.person, L, false) : null;
     // Pazartesi seçildiyse biten haftanın raporu, diğer günlerde bu haftanın durumu
-    if (dueW) msgs.push(build(items, s.person, Number(wd) === 0 ? { ...L, weekKey: prevWeek(L.weekKey) } : L, true));
-    for (const m of msgs.filter(Boolean)) {
+    const mW = dueW ? build(items, s.person, Number(wd) === 0 ? { ...L, weekKey: prevWeek(L.weekKey) } : L, true) : null;
+    for (const m of [mD, mW].filter(Boolean)) {
       try { await webpush.sendNotification(s.sub, JSON.stringify({ ...m, url: "./#rapor" }), { TTL: 6 * 3600 }); sent++; }
       catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
     }
-    await sb.from("push_subs").update(dueW && dueD ? { last_sent: L.ymd, last_week_sent: L.ymd } : dueW ? { last_week_sent: L.ymd } : { last_sent: L.ymd }).eq("endpoint", s.endpoint);
+    const upd: Record<string, string> = {};
+    if (mD) upd.last_sent = L.ymd;
+    if (mW) upd.last_week_sent = L.ymd;
+    if (Object.keys(upd).length) await sb.from("push_subs").update(upd).eq("endpoint", s.endpoint);
   }
   return new Response(JSON.stringify({ ok: true, sent }), { headers: { "Content-Type": "application/json" } });
 });
