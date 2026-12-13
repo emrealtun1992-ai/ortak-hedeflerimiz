@@ -229,6 +229,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .plan{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:10px}
 .plan h3{margin:0;font-size:18px;font-weight:900}
 .chks .oth{align-self:center;font-size:13px;font-weight:800;color:var(--mute);background:var(--track);border-radius:99px;padding:3px 8px}
+.mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
 .dchips{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
@@ -376,17 +377,16 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   <form id="form">
     <h2 id="fTitle">Yeni hedef</h2>
     <label>Hedefin adı<input id="fName" required maxlength="80" placeholder="Örn. Tatil için birikim"></label>
-    <label>Tür<select id="fCat"></select></label>
-    <label>Simge<select id="fIcon"></select></label>
+    <div><b style="font-size:15px">Neyi ölçeceksiniz?</b><div class="mtypes" id="fMt"></div></div>
+    <label id="fUnitL" hidden>Birim<input id="fUnit" maxlength="16" placeholder="Örn. sayfa, km, ders"></label>
+    <p class="note" id="fHelp" style="margin:0"></p>
+    <div class="row">
+      <label><span id="fCurL">Şu an</span><input id="fCur" inputmode="decimal" placeholder="0"></label>
+      <label><span id="fTargetL">Hedef</span><input id="fTarget" inputmode="decimal" required></label>
+    </div>
+    <label>Son tarih (isteğe bağlı)<input id="fDue" type="date"></label>
     <label id="fWhoL">Kimin hedefi?<select id="fWho"></select></label>
-    <div class="row">
-      <label>Şu anki durum<input id="fCur" inputmode="decimal" placeholder="0"></label>
-      <label>Hedef<input id="fTarget" inputmode="decimal" required placeholder="50.000"></label>
-    </div>
-    <div class="row">
-      <label>Birim<input id="fUnit" maxlength="16" placeholder="₺, kg, gün, kitap…"></label>
-      <label>Son tarih (isteğe bağlı)<input id="fDue" type="date"></label>
-    </div>
+    <div class="row"><label>Kategori<select id="fCat"></select></label><label>Simge<select id="fIcon"></select></label></div>
     <p class="note warn" id="fErr" hidden></p>
     <div class="btns">
       <button type="button" class="ghost" id="fDel" hidden>Sil</button>
@@ -440,7 +440,18 @@ const num=v=>{let s=String(v??'').trim().replace(/\s/g,'');if(!s)return NaN;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
 const daysLeft=due=>{if(!due)return null;const [y,m,d]=due.split('-').map(Number);const t=new Date();const a=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.round((new Date(y,m-1,d)-a)/864e5)};
-const pct=g=>{const t=Number(g.target)||0;if(t<=0)return 0;return Math.max(0,Math.min(100,Math.round((Number(g.current)||0)/t*100)))};
+const MT=[
+ {k:'para',l:'💰 Para',u:'₺',cat:'birikim',cur:'Şu ana kadar biriktirdiğiniz',tg:'Biriktirmek istediğiniz',ec:'5.000',et:'50.000',ex:'Örnek: tatil için 50.000 ₺ biriktirmek istiyorsunuz, şu an 5.000 ₺ var.'},
+ {k:'kilo',l:'⚖️ Kilo',u:'kg',cat:'saglik',cur:'Şu anki kilonuz',tg:'Ulaşmak istediğiniz kilo',ec:'85',et:'75',ex:'Örnek: şu an 85 kg’sınız, 75 kg olmak istiyorsunuz. İlerlemeyi yeni kilonuzu yazarak girersiniz.',set:true},
+ {k:'kitap',l:'📚 Kitap',u:'kitap',cat:'aliskanlik',cur:'Şimdiye kadar okuduğunuz',tg:'Okumak istediğiniz',ec:'3',et:'12',ex:'Örnek: bu yıl 12 kitap okumak istiyorsunuz, 3’ünü bitirdiniz.'},
+ {k:'saat',l:'⏱️ Saat',u:'saat',cat:'aliskanlik',cur:'Şimdiye kadar yaptığınız',tg:'Toplam hedefiniz',ec:'10',et:'100',ex:'Örnek: 100 saat İngilizce çalışmak istiyorsunuz, 10 saat oldu.'},
+ {k:'gun',l:'📅 Gün',u:'gün',cat:'aliskanlik',cur:'Şimdiye kadar kaç gün',tg:'Kaç gün hedefliyorsunuz',ec:'5',et:'30',ex:'Örnek: 30 gün şekersiz yaşamak istiyorsunuz, 5 gün oldu.'},
+ {k:'adet',l:'🔢 Adet',u:'adet',cat:'diger',cur:'Şimdiye kadar yapılan',tg:'Hedeflenen sayı',ec:'2',et:'10',ex:'Örnek: 10 kurs videosu bitirmek istiyorsunuz, 2’si bitti.'},
+ {k:'ozel',l:'✏️ Diğer',u:'',cat:'diger',cur:'Şu an',tg:'Hedef',ec:'0',et:'100',ex:'Birimi kendiniz yazın (örn. km, sayfa). Sonra şu anki durumunuzu ve ulaşmak istediğiniz sayıyı girin.'}];
+const mtOf=g=>{if(g&&g.mt&&MT.find(m=>m.k===g.mt))return g.mt;const u=String(g&&g.unit||'').trim().toLocaleLowerCase('tr');const m=MT.find(m=>m.u&&m.u===u);return m?m.k:(g?'ozel':'para')};
+const pct=g=>{const t=Number(g.target)||0,c=Number(g.current)||0,st=g.start!=null?Number(g.start):null;
+  if(st!=null&&t<st){return Math.max(0,Math.min(100,Math.round((st-c)/(st-t)*100)))}
+  if(t<=0)return 0;return Math.max(0,Math.min(100,Math.round(c/t*100)))};
 const dur=m=>{m=Math.round(Number(m)||0);if(!m)return '';const h=Math.floor(m/60),r=m%60;return h?(h+' saat'+(r?' '+r+' dk':'')):r+' dk'};
 function parseTask(txt){
   let m=0,s=' '+txt+' ';
@@ -938,10 +949,10 @@ function renderGoals(){
       +`</tbody><tfoot><tr><td>Ortalama</td><td class="n">%${shown.length?Math.round(shown.reduce((s,g)=>s+pct(g),0)/shown.length):0}</td><td></td><td></td></tr></tfoot>`;
     return;
   }
-  if(!goals.length){$('list').innerHTML=`<li class="empty"><b>Henüz büyük hedef yok</b>Uzun vadeli hedeflerinizi “+ Yeni hedef” ile ekleyin. Örneğin: tatil birikimi 50.000 ₺, yılda 24 kitap.</li>`;return}
+  if(!goals.length){$('list').innerHTML=`<li class="empty"><b>Henüz büyük hedef yok</b>Uzun vadeli hedeflerinizi “+ Yeni hedef” ile ekleyin. Örneğin: yılda 24 kitap, 75 kilo, tatil için 50.000 ₺ birikim.</li>`;return}
   $('list').innerHTML=shown.map(g=>{
     const p=pct(g),u=g.unit?' '+esc(g.unit):'',dl=daysLeft(g.due);
-    const left=Math.max(0,(Number(g.target)||0)-(Number(g.current)||0));
+    const left=Math.abs((Number(g.target)||0)-(Number(g.current)||0));const setT=MT.find(x=>x.k===mtOf(g))?.set;
     let when='';if(dl!==null)when=p===100?'':dl>0?`${dl} gün kaldı`:dl===0?'Son gün bugün':`${-dl} gün geçti`;
     const h=(g.hist||[]).slice(-1)[0];
     return `<li class="g${p===100?' done':''}" data-id="${esc(g.id)}">
@@ -949,16 +960,24 @@ function renderGoals(){
       <div class="bar"><i style="width:${p}%"></i></div>
       <div class="meta"><span><strong>${nf.format(Number(g.current)||0)}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?'Tamamlandı, tebrikler!':'Kalan: '+nf.format(left)+u}</span></div>
       ${h?`<div class="hist">Son güncelleme: ${esc(h.d)} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
-      ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="Ne kadar eklendi? (eksi için -)" aria-label="Eklenecek miktar"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
+      ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
         :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button></div>`):''}
     </li>`}).join('');
   if(openAdd){const q=$('qIn');if(q)q.focus()}
 }
+let fMt='para';
+function renderMt(){const m=MT.find(x=>x.k===fMt);
+  $('fMt').innerHTML=MT.map(x=>`<button type="button" data-mt="${x.k}" class="${x.k===fMt?'on':''}" aria-pressed="${x.k===fMt}">${x.l}</button>`).join('');
+  $('fUnitL').hidden=fMt!=='ozel';const u=fMt==='ozel'?$('fUnit').value.trim():m.u;
+  $('fCurL').textContent=m.cur+(u?' ('+u+')':'');$('fTargetL').textContent=m.tg+(u?' ('+u+')':'');
+  $('fCur').placeholder='Örn. '+m.ec;$('fTarget').placeholder='Örn. '+m.et;$('fHelp').textContent=m.ex}
+$('fMt').addEventListener('click',e=>{const b=e.target.closest('button[data-mt]');if(!b)return;fMt=b.dataset.mt;const m=MT.find(x=>x.k===fMt);if(!editId)$('fCat').value=m.cat;renderMt();icLive('fIcon','fName','fCat')});
+$('fUnit').addEventListener('input',renderMt);
 function openForm(g){
   editId=g?g.id:null;$('fTitle').textContent=g?'Hedefi düzenle':'Yeni hedef';$('fErr').hidden=true;$('fDel').hidden=!g;
   $('fName').value=g?g.name:'';$('fCat').value=g?(g.cat||'diger'):'birikim';
   $('fCur').value=g?nf.format(Number(g.current)||0):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
-  $('fUnit').value=g?(g.unit||''):'₺';$('fDue').value=g?(g.due||''):'';
+  fMt=mtOf(g);$('fUnit').value=g?(g.unit||''):'';$('fDue').value=g?(g.due||''):'';renderMt();
   $('fWho').innerHTML=whoOpts(g?g.who||'':(isP(scope)?scope:''));$('fWhoL').hidden=people()[0]==='_';
   $('fIcon').innerHTML=icOpts(g&&g.icon||'',g?g.name:'',$('fCat').value);
   $('dlg').showModal();
@@ -968,7 +987,8 @@ $('form').addEventListener('submit',async e=>{
   const name=$('fName').value.trim(),target=num($('fTarget').value),cur=$('fCur').value.trim()?num($('fCur').value):0;
   if(!name||!(target>0)||isNaN(cur)){$('fErr').textContent='Lütfen bir ad ve sıfırdan büyük bir hedef sayısı girin.';$('fErr').hidden=false;return}
   const old=editId?goals.find(g=>g.id===editId):null;
-  const data={name,icon:$('fIcon').value,who:$('fWho').value||'',cat:$('fCat').value,target,current:cur,unit:$('fUnit').value.trim(),due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[]};
+  const mtu=fMt==='ozel'?$('fUnit').value.trim():MT.find(x=>x.k===fMt).u;
+  const data={name,icon:$('fIcon').value,who:$('fWho').value||'',cat:$('fCat').value,mt:fMt,start:target<cur?(old&&old.start!=null&&Number(old.start)>cur?Number(old.start):cur):null,target,current:cur,unit:mtu,due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[]};
   if(old&&cur!==Number(old.current))data.hist=[...data.hist,{d:today(),v:cur-(Number(old.current)||0)}].slice(-20);
   $('dlg').close();
   try{await gCol.doc(editId||undefined).set(data);toast(old?'Hedef güncellendi':'Hedef eklendi')}catch(err){failed(err)}
@@ -979,9 +999,10 @@ $('fDel').addEventListener('click',async()=>{
   try{await gCol.doc(id).delete();toast('“'+g.name+'” silindi',{col:gCol,id,data})}catch(err){failed(err)}
 });
 async function addProgress(id){
-  const g=goals.find(x=>x.id===id),v=num($('qIn')?.value);
-  if(!g||isNaN(v)||v===0){$('qIn')?.focus();return}
-  const nc=Math.round(((Number(g.current)||0)+v)*100)/100;
+  const g=goals.find(x=>x.id===id);let v=num($('qIn')?.value);
+  if(!g||isNaN(v)||(v===0&&!MT.find(x=>x.k===mtOf(g))?.set)){$('qIn')?.focus();return}
+  const setT=MT.find(x=>x.k===mtOf(g))?.set;
+  const nc=Math.round((setT?v:(Number(g.current)||0)+v)*100)/100;if(setT)v=Math.round((nc-(Number(g.current)||0))*100)/100;
   const hist=[...(g.hist||[]),{d:today(),v}].slice(-20);
   openAdd=null;render();
   try{await gCol.doc(id).update({current:nc,hist});
