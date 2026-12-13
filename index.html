@@ -291,7 +291,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .nhead{display:flex;align-items:center;gap:12px}.nhead .tt{flex:1}.nhead .tt b{display:block}.nhead .tt small{color:var(--mute);font-size:13px}
 .ncard input[type=time]{height:48px;background:var(--card)}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
-.gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
+.gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900;white-space:nowrap}.gsec{gap:10px}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
 .gnone{list-style:none;background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:14px 16px;color:var(--mute);font-weight:700;font-size:14px}
 .flbl{display:block;font-size:15px;margin-top:4px}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
@@ -395,7 +395,7 @@ body.planning #newBtn{display:none!important}
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
     <p class="note" style="margin:0">Bu telefonu gruptan çıkarabilirsiniz. Veriler silinmez, kodla yeniden katılabilirsiniz.</p>
-    <div class="btns" style="justify-content:flex-start"><button type="button" class="ghost" id="gLeave">Bu telefonda gruptan çık</button></div></section>
+    <div class="btns" style="justify-content:flex-start"><button type="button" class="ghost" id="gLeave" hidden>Ortak hedeflerden ayrıl</button></div></section>
   </form>
 </dialog>
 
@@ -1338,7 +1338,7 @@ function onboarding(){
       const m=$('oMail').value.trim(),pw=$('oPass').value;if(!mailOk(m)){$('oMail').focus();onbErr('Geçerli bir e-posta yazın.');return}
       if(!pw){$('oPass').focus();return}
       $('oMailGo').disabled=true;onbErr('');
-      try{const g=await AppStore.login(m,pw);if(!g){onbErr('Giriş yapıldı ama bu hesaba bağlı bir grup bulunamadı. Yeni grup kurabilir ya da grup koduyla katılabilirsiniz.');return}
+      try{const g=await AppStore.login(m,pw);if(!g){onbErr('Giriş doğru, ama bu e-postaya bağlı rutin bulunamadı. Hesap daha önce gruptan çıkarılmış olabilir. Verileriniz silinmedi; destek için bize yazın ya da “Başla” ile yeni başlayın.');return}
         $('onb').hidden=true;resolve();}
       catch(e){console.error(e);onbErr(authErr(e))}finally{$('oMailGo').disabled=false}
     };
@@ -1364,6 +1364,7 @@ $('gearBtn').addEventListener('click',()=>{
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
   $('gCode').hidden=!(g&&g.code);$('gCopy').hidden=!(g&&g.code);
+  $('gLeave').hidden=!(AppStore.cloud&&ME()&&ME()!=='a');
   $('gTxt').textContent=g&&g.code?'Ortak hedef yürütmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açıp “Davet kodum var”a yazınca ortak hedefleriniz ikinizde de görünür. Rutinleriniz ve kişisel hedefleriniz gizli kalır.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
   renderNotif();renderMembers();renderAcc();
   $('dlgG').showModal();
@@ -1393,7 +1394,7 @@ $('gNames').addEventListener('click',()=>{$('dlgG').close();tab='program';for(co
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
 let leaveArm=false;
 $('gLeave').addEventListener('click',async()=>{
-  if(!leaveArm){leaveArm=true;$('gLeave').textContent='Emin misiniz? Tekrar basın';setTimeout(()=>{leaveArm=false;$('gLeave').textContent='Bu telefonda gruptan çık'},4000);return}
+  if(!leaveArm){leaveArm=true;$('gLeave').textContent='Ayrılırsanız bu gruptaki rutin ve hedeflerinize erişemezsiniz. Emin misiniz? Tekrar basın';setTimeout(()=>{leaveArm=false;$('gLeave').textContent='Ortak hedeflerden ayrıl'},5000);return}
   await AppStore.leaveGroup();location.reload();
 });
 
@@ -1462,7 +1463,7 @@ let scrolled=false;
   sCol=db.collection('settings');
   sCol.doc('people').onSnapshot(snap=>{const d=snap.exists?snap.data():{};names=Object.fromEntries(SL.map(k=>[k,String(d[k]||'')]));
     const okc=c=>/^#[0-9a-fA-F]{6}$/.test(String(c||''));look=Object.fromEntries(SL.flatMap((k,i)=>[['e'+k,EMO.includes(d['e'+k])?d['e'+k]:''],['c'+k,okc(d['c'+k])?d['c'+k]:DEFC[i]]]));applyLook();if(snap.exists||!snap.metadata.fromCache){renderPeople();render()}},()=>{});
-  const ready=()=>{if(loaded.g&&loaded.t){clearTimeout(t);status(AppStore.cloud?'Yaptığınız her değişiklik ikinizin telefonunda da anında görünür.':'Veriler bu telefonda saklanıyor.')}};
+  const ready=()=>{if(loaded.g&&loaded.t){clearTimeout(t);status(AppStore.cloud?'':'Veriler bu telefonda saklanıyor.')}};
   const typing=()=>document.activeElement&&document.activeElement.id==='qIn';
   const keepRender=()=>{const a=document.activeElement,q=a&&a.classList.contains('qin')?{d:a.dataset.day,v:a.value,p:a.selectionStart}:null;
     const vals=[...document.querySelectorAll('.qin')].map(x=>[x.dataset.day,x.value]);render();
