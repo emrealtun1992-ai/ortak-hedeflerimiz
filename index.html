@@ -164,6 +164,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .ring2{width:44px;height:44px;flex:none;position:relative}.ring2 svg{width:44px;height:44px;transform:rotate(-90deg)}.ring2 b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:900}
 .dayc .nod{color:var(--mute);margin:6px 0 10px;font-weight:600}
 .qa2{display:flex;gap:6px;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:2px 2px 2px 12px}.qa2 input{border:0;background:transparent;min-height:44px;padding:0;flex:1}.qa2 input:focus{outline:none}.qa2 button{min-height:40px;width:40px;padding:0;border-radius:11px;font-size:20px;flex:none}
+.qdur{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute);font-weight:700}.qdur button{min-height:34px;padding:0 11px;font-size:13px;border-radius:999px;background:var(--track);color:var(--ink)}.qdur button.on{background:var(--band);color:#fff}
 .qa2:focus-within{border-style:solid;border-color:var(--band)}
 .qa{display:flex;gap:8px}.qa input{flex:1}.qa button{flex:none}
 .addt{width:100%;background:transparent;border:2px dashed var(--line);color:var(--mute)}
@@ -613,7 +614,8 @@ function renderProgram(){
         <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
         <div class="tx"><b>${icOf(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
         ${canWrite?`<button type="button" class="ed" data-a="tedit" aria-label="${esc(t.name)} düzenle" title="Düzenle">✎</button>`:''}</div>`}).join('')}</div>
-      ${canWrite?`<div class="qa2"><input data-day="${i}" class="qin" maxlength="80" placeholder="${DAYS[i]} için görev ekle, örn. 30 dk kitap" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}" aria-label="Ekle">+</button></div>`:''}
+      ${canWrite?`<div class="qa2"><input data-day="${i}" class="qin" maxlength="80" placeholder="${DAYS[i]} için görev ekle, örn. Kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}" aria-label="Ekle">+</button></div>
+      <div class="qdur" role="group" aria-label="Süre"><span>Süre:</span>${QD.map(m=>`<button type="button" data-a="qdur" data-m="${m}" class="${qMins===m?'on':''}" aria-pressed="${qMins===m}">${dur(m)}</button>`).join('')}</div>`:''}
     </li>`;
 }
 const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Bir gün seçip alttaki kutuya yazın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>Ortak program</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Üstten bir gün seçin, alttaki kutuya görevinizi yazıp “+”ya basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
@@ -641,11 +643,12 @@ $('tDel').addEventListener('click',async()=>{
   const {id,...data}=t;
   try{await tCol.doc(id).delete();toast('“'+t.name+'” silindi',{col:tCol,id,data})}catch(err){failed(err)}
 });
+let qMins=0;const QD=[15,30,45,60,120];
 async function quickAdd(day){
   const inp=document.querySelector(`.qin[data-day="${day}"]`),txt=inp?inp.value.trim():'';
   if(!txt){inp?.focus();return}
   if(!tCol){status('Önce bir gruba katılın.',true);return}
-  const {name,mins}=parseTask(txt);inp.value='';
+  const pt=parseTask(txt),name=pt.name,mins=pt.mins||qMins;inp.value='';qMins=0;
   try{await tCol.doc().set({name,day,mins,who:isP(scope)?scope:'',created:Date.now(),done:{}});
     toast('“'+name+'”'+(mins?' ('+dur(mins)+')':'')+' eklendi');
     const again=document.querySelector(`.qin[data-day="${day}"]`);again&&again.focus();
@@ -1200,6 +1203,7 @@ $('list').addEventListener('click',e=>{
   if(a==='tog'){if(canWrite&&db)toggle(b.closest('.task').dataset.id,b.dataset.p);return}
   if(a==='tedit'){openTask(tasks.find(t=>t.id===b.closest('.task').dataset.id));return}
   if(a==='qadd'){quickAdd(Number(b.dataset.day));return}
+  if(a==='qdur'){const m=Number(b.dataset.m);qMins=qMins===m?0:m;const v=document.querySelector('.qin')?.value||'';render();const q=document.querySelector('.qin');if(q){q.value=v;q.focus()}return}
   const id=b.closest('li').dataset.id;
   if(a==='add'){openAdd=id;render()}
   else if(a==='qcancel'){openAdd=null;render()}
