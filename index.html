@@ -282,7 +282,8 @@ body.planning #newBtn{display:none!important}
   <div class="box" id="onbMail"><h2>E-postayla giriş</h2><span class="note" style="margin:0">Hesabınıza daha önce e-posta ve şifre eklediyseniz, başka bir telefonda buradan girin.</span>
     <label>E-posta<input id="oMail" type="email" autocomplete="username" inputmode="email" placeholder="ornek@mail.com"></label>
     <label>Şifre<input id="oPass" type="password" autocomplete="current-password"></label>
-    <button type="button" id="oMailGo">Giriş yap</button></div>
+    <button type="button" id="oMailGo">Giriş yap</button>
+    <button type="button" class="ghost" id="oForgot" style="justify-self:start;min-height:36px;padding:0 4px">Şifremi unuttum</button></div>
   <div class="box" id="onbCode" hidden><h2>Grubunuz hazır</h2><span class="note" style="margin:0">Birlikte takip etmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açınca “Grup kodum var” bölümüne yazacak.</span>
     <div id="oCodeShow" style="font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;padding:12px 0;font-variant-numeric:tabular-nums"></div>
     <button type="button" id="oShare">Kodu gönder</button>
@@ -291,6 +292,13 @@ body.planning #newBtn{display:none!important}
   <p class="note warn" id="oErr" hidden style="color:#fff;background:rgba(0,0,0,.2);padding:10px 14px;border-radius:14px"></p>
 </div></div>
 
+<dialog id="dlgPw"><form method="dialog" id="formPw" novalidate>
+  <h2>Yeni şifre belirleyin</h2>
+  <p class="note" style="margin:0">E-postanızdaki bağlantıyla geldiniz. Yeni şifrenizi yazın (en az 8 karakter).</p>
+  <label>Yeni şifre<input id="pwNew" type="password" autocomplete="new-password"></label>
+  <p class="note" id="pwMsg" role="status" hidden style="margin:0;font-weight:700"></p>
+  <div class="btns"><button type="button" data-close>Vazgeç</button><button type="button" class="pri" id="pwSave">Kaydet</button></div>
+</form></dialog>
 <dialog id="dlgG" class="sheet">
   <form method="dialog" id="formG" novalidate>
     <div class="shead"><h2>Ayarlar</h2><button type="submit" class="pri" autofocus>Kapat</button></div>
@@ -448,6 +456,7 @@ body.planning #newBtn{display:none!important}
 </dialog>
 <div class="toast" id="toast" hidden><span id="tMsg"></span><button type="button" id="tUndo">Geri al</button></div>
 
+<script>if(/type=recovery/.test(location.hash))window.__pwRecovery=true;</script>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.120.0.js"></script>
 <script src="data.js"></script>
@@ -1140,6 +1149,14 @@ $('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').
     if(r.done){toast('Hesabınız korunuyor');await renderAcc();accMsg('✅ Tamam! Hesabınız '+m+' ile korunuyor.',true)}
     else{accMsg('📧 '+m+' adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıklayınca hesabınız korunur (gereksiz klasörüne de bakın).',true)}}
   catch(e){console.error(e);accMsg(authErr(e))}finally{b.disabled=false;b.textContent='Hesabımı koru'}});
+/* ---------- Şifre yenileme (e-postadaki bağlantıdan gelince) ---------- */
+function showPwRecovery(){if(!$('dlgPw').open){$('pwMsg').hidden=true;$('pwNew').value='';$('dlgPw').showModal()}}
+window.addEventListener('pw-recovery',showPwRecovery);
+$('pwSave').addEventListener('click',async()=>{const pw=$('pwNew').value,b=$('pwSave'),msg=(t,ok)=>{$('pwMsg').hidden=false;$('pwMsg').textContent=t;$('pwMsg').style.color=ok?'var(--ink)':'var(--band)'};
+  if(pw.length<8){$('pwNew').focus();msg('Şifre en az 8 karakter olmalı.');return}
+  b.disabled=true;
+  try{await AppStore.setPassword(pw);msg('✅ Yeni şifreniz kaydedildi. Artık uygulamada e-postanız ve bu şifreyle giriş yapabilirsiniz.',true);setTimeout(()=>$('dlgPw').close(),2500)}
+  catch(e){console.error(e);msg(authErr(e))}finally{b.disabled=false}});
 /* ---------- Sekmeler (kişiye göre) ---------- */
 const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JSON.parse(v)}catch(e){}
   return{hedef:goals.length>0,kitap:books.length>0}};
@@ -1218,6 +1235,12 @@ function onboarding(){
       try{const g=await AppStore.login(m,pw);if(!g){onbErr('Giriş yapıldı ama bu hesaba bağlı bir grup bulunamadı. Yeni grup kurabilir ya da grup koduyla katılabilirsiniz.');return}
         $('onb').hidden=true;resolve();}
       catch(e){console.error(e);onbErr(authErr(e))}finally{$('oMailGo').disabled=false}
+    };
+    $('oForgot').onclick=async()=>{
+      const m=$('oMail').value.trim();if(!mailOk(m)){$('oMail').focus();onbErr('Önce e-posta adresinizi yazın, sonra “Şifremi unuttum”a basın.');return}
+      $('oForgot').disabled=true;onbErr('');
+      try{await AppStore.sendReset(m);onbErr('📧 '+m+' adresine şifre yenileme e-postası gönderildi (gereksiz klasörüne de bakın). Bağlantıya tıklayıp yeni şifrenizi belirleyin, sonra buraya dönüp yeni şifrenizle giriş yapın.')}
+      catch(e){console.error(e);onbErr(authErr(e))}finally{$('oForgot').disabled=false}
     };
     $('oJoin').onclick=async()=>{
       const code=$('oCode').value.trim(),name=$('oName2').value.trim();
@@ -1327,6 +1350,7 @@ let scrolled=false;
 (async()=>{
   const t=setTimeout(()=>status('Verilere şu an ulaşılamıyor; bağlantı gelince kendiliğinden yenilenecek.',true),10000);
   const ok=await AppStore.init();
+  if(ok==='recovery'){clearTimeout(t);showPwRecovery();$('dlgPw').addEventListener('close',()=>{try{localStorage.removeItem('rutin-sifre-yenileme')}catch(e){}location.replace(location.pathname)});return}
   if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir grup koduyla katılabilirsiniz.'}await onboarding();}
   db=AppStore.db;
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');

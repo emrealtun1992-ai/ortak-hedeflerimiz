@@ -100,7 +100,10 @@
     db,
     get group() { return group; },
     async init() {
-      if (cloud) { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } }); }
+      if (cloud) { const rec = !!window.__pwRecovery; // şifre yenileme bağlantısı: ayrı depoda açılır, bu cihazdaki mevcut hesap bozulmaz
+        sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: rec ? { persistSession: true, autoRefreshToken: false, storageKey: 'rutin-sifre-yenileme' } : { persistSession: true, autoRefreshToken: true } });
+        sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { window.__pwRecovery = true; window.dispatchEvent(new Event('pw-recovery')); } }); }
+      if (cloud && window.__pwRecovery) return 'recovery';
       if (group && cloud && !group.code) { LS.del('rutin.group'); group = null; } // yerel denemeden kalan grup
       if (!group) return false;
       data = LS.get(cacheKey()) || {};
@@ -163,6 +166,8 @@
     async account() { if (!cloud || !sb) return null; const { data: d } = await sb.auth.getUser(); const u = d && d.user; return u ? { email: u.email || '', pending: u.new_email || '', anon: !!u.is_anonymous } : null; },
     // E-posta + şifre: e-posta gönderilmez (Supabase'de "Confirm email" kapalı olmalı)
     async linkEmail(email, password) { await ensureAuth(); const { data: d, error } = await sb.auth.updateUser({ email, password }); if (error) throw error; const u = d && d.user; return { done: !!(u && u.email === email), pending: !!(u && u.new_email) }; },
+    async sendReset(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw error; },
+    async setPassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; },
     async login(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
       const { data: r, error: e2 } = await sb.rpc('my_group'); if (e2) throw e2;
