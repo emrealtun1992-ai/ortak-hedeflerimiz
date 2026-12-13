@@ -126,6 +126,20 @@ tfoot td{font-weight:900}
 .sumc li{margin:2px 0}
 .aisum{margin-bottom:20px;display:grid;gap:8px}
 .aisum .note{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--ink);font-size:15px;white-space:pre-wrap;margin:0}
+.rtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}.rtabs button{flex:none;min-width:52px;padding:0 12px}
+.rrow{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
+.rrow .lbl{font-weight:800;font-size:14px;color:var(--mute)}
+.rbars{display:grid;gap:3px}
+.rbar{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--mute)}
+.rbar .t{flex:1;height:10px;background:var(--track);border-radius:99px;overflow:hidden}.rbar .t i{display:block;height:100%;border-radius:99px;background:var(--fill)}
+.rbar.p2 .t i{background:var(--sun)}
+.rbar b{width:3.2em;text-align:right;color:var(--ink)}
+.rlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:15px}
+.rlist li{display:flex;gap:8px;align-items:baseline}.rlist .y{color:var(--done);font-weight:900}.rlist .n{color:var(--mute)}
+.delta{font-size:13px;font-weight:900;border-radius:99px;padding:1px 8px;background:var(--track)}
+.delta.up{color:var(--done)}.delta.down{color:var(--band)}
+.legend{display:flex;gap:12px;font-size:13px;font-weight:800;color:var(--mute);margin:4px 0 8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--fill);margin-right:5px;vertical-align:-1px}.legend .p2 i{background:var(--sun)}
 h2.sec{font-size:22px;font-weight:900;margin:6px 0 12px}h2.sec span{font-size:15px;color:var(--mute);font-weight:800}
 #daysHead{margin-top:26px}
 .ai{background:var(--track);border-radius:22px;padding:16px;margin-top:14px;display:grid;gap:10px}
@@ -179,7 +193,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <div><b id="s3">0</b><span id="s3l">tamamlanan süre</span></div>
   </div>
   <div class="big"><i id="sBar" style="width:0%"></i></div>
-  <div class="tabs" id="tabs"><button type="button" data-t="program" class="on">Haftalık program</button><button type="button" data-t="hedef">Büyük hedefler</button></div>
+  <div class="tabs" id="tabs"><button type="button" data-t="program" class="on">Program</button><button type="button" data-t="rapor">Rapor</button><button type="button" data-t="hedef">Büyük hedefler</button></div>
 </div></header>
 <main><div class="wrap">
   <p class="note" id="status">Yükleniyor…</p>
@@ -202,6 +216,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     </div>
     <h2 class="sec" id="daysHead">Günlük program</h2>
   </section>
+  <section id="report" hidden></section>
   <div class="filters" id="filters"></div>
   <div class="scroll" id="tableWrap" hidden><table id="tbl"></table></div>
   <ul id="list"></ul>
@@ -257,6 +272,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 {
 const DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const DS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const CATS=[["birikim","Birikim"],["aliskanlik","Alışkanlık"],["saglik","Sağlık"],["ev","Ev ve aile"],["diger","Diğer"]];
 const catName=k=>(CATS.find(c=>c[0]===k)||CATS[4])[1];
@@ -282,7 +298,7 @@ const monday=off=>{const t=new Date();const d=new Date(t.getFullYear(),t.getMont
 
 let names={a:'',b:''},sCol=null,aiSumCtl=null;
 let wCol=null,weekly=[],plan=null,aiCtl=null,sampleFn=null;
-let tab='program',view='kart',wOff=0,db=null,gCol=null,tCol=null,goals=[],tasks=[],filter='hepsi',canWrite=true;
+let rDay=null,tab='program',view='kart',wOff=0,db=null,gCol=null,tCol=null,goals=[],tasks=[],filter='hepsi',canWrite=true;
 let editId=null,editTask=null,openAdd=null,undo=null,tTimer=null,loaded={g:false,t:false};
 
 $('fCat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
@@ -402,7 +418,7 @@ function renderWeekly(){
     return `<li class="g${s.ok?' done':''}" data-gid="${esc(g.id)}">
       <div class="top"><div><h3>${esc(g.name)}</h3><span class="chip">${s.per.length>1||(s.per[0]&&s.per[0].p!=='_')?s.per.map(x=>esc(pname(x.p))+' '+x.done+'/'+x.target+(x.ok?' ✓':'')).join(' · '):s.done+'/'+s.target+' seans'}${s.ok?' · Bu hafta yakalandı!':''}${streak>1?' · '+streak+' haftadır üst üste':''}</span></div><div class="pct">%${s.p}</div></div>
       <div class="bar"><i style="width:${s.p}%"></i></div>
-      ${s.linked.length?`<div class="meta"><span>${esc(s.linked.slice().sort((a,b)=>a.day-b.day).map(t=>DAYS[t.day].slice(0,3)+(t.mins?' '+dur(t.mins):'')).join(' · '))}</span></div>`:''}
+      ${s.linked.length?`<div class="meta"><span>${esc(s.linked.slice().sort((a,b)=>a.day-b.day).map(t=>DS[t.day]+(t.mins?' '+dur(t.mins):'')).join(' · '))}</span></div>`:''}
       ${dots?`<div class="dots">Önceki haftalar: ${dots}</div>`:''}
       ${canWrite?'<div class="acts"><button type="button" data-a="gedit">Rutini değiştir</button></div>':''}
     </li>`}).join('');
@@ -564,6 +580,68 @@ Türkçe, sıcak ve samimi bir dille kısa bir hafta özeti yaz: en fazla 5 kıs
   finally{$('aiSumGo').disabled=false}
 });
 
+/* ---------- Rapor (günlük / haftalık Z raporu) ---------- */
+const pLabel=p=>p==='_'?'İkimiz':pname(p);
+function dayReport(di,key){
+  const ts=tasks.filter(t=>Number(t.day)===di).sort((a,b)=>(a.created||0)-(b.created||0));
+  return people().map(p=>{const mine=ts.filter(t=>slots(t).includes(p));const S=slotStat(mine,key,p);
+    return {p,S,items:mine.map(t=>({name:t.name,mins:t.mins,ok:doneBy(t,key,p)}))}});
+}
+function weekReport(off){
+  const key=keyOf(off);
+  return people().map(p=>{const S=slotStat(tasks,key,p);
+    const days=DAYS.map((_,i)=>slotStat(tasks.filter(t=>Number(t.day)===i),key,p));
+    const gs=weekly.map(g=>({g,r:goalStat(g,key).per.find(x=>x.p===p)})).filter(x=>x.r);
+    return {p,S,days,gs}});
+}
+function reportText(kind){
+  const {key,dates}=weekInfo();
+  if(kind==='gun'){
+    const di=rDay;const R=dayReport(di,key);
+    return `${DAYS[di]} ${dates[di].getDate()} ${MONTHS[dates[di].getMonth()]} · Günlük rapor\n`+R.map(r=>`\n${pLabel(r.p)}: %${r.S.p} (${r.S.dn}/${r.S.tot} görev${r.S.m?', '+dur(r.S.m):''})\n`+r.items.map(i=>`${i.ok?'✓':'○'} ${i.name}${i.mins?' ('+dur(i.mins)+')':''}`).join('\n')).join('\n');
+  }
+  const W=weekReport(wOff),L=weekReport(wOff-1);
+  return `${$('wLbl').textContent} · Haftalık rapor\n`+W.map((w,i)=>{const prev=L[i]?L[i].S.p:0,d=w.S.p-prev;
+    return `\n${pLabel(w.p)}: %${w.S.p} (${w.S.dn}/${w.S.tot} görev, ${dur(w.S.m)||'0 dk'})${L[i]&&L[i].S.dn?` · geçen haftaya göre ${d>=0?'+':''}${d} puan`:''}`+
+      (w.gs.length?'\nHedefler: '+w.gs.map(x=>`${x.g.name} ${x.r.done}/${x.r.target}${x.r.ok?' ✓':''}`).join(', '):'')}).join('\n');
+}
+function renderReport(){
+  const {key,dates}=weekInfo();
+  if(rDay===null||rDay>6)rDay=wOff===0?todayIdx():6;
+  if(!tasks.length){$('report').innerHTML='<div class="empty"><b>Henüz rapor yok</b>Program sekmesinde görev ekleyip işaretledikçe günlük ve haftalık raporunuz burada oluşur.</div>';return}
+  const ps=people(),two=ps.length>1;
+  const R=dayReport(rDay,key),W=weekReport(wOff),L=weekReport(wOff-1);
+  const legend=two?`<div class="legend">${ps.map((p,i)=>`<span class="${i?'p2':''}"><i></i>${esc(pLabel(p))}</span>`).join('')}</div>`:'';
+  let h=`<h2 class="sec">Günlük rapor</h2>
+  <div class="rtabs" id="rDays">${DAYS.map((d,i)=>`<button type="button" data-d="${i}" class="${i===rDay?'on':''}">${DS[i]}${wOff===0&&i===todayIdx()?' · Bugün':''}</button>`).join('')}</div>
+  <div class="sumg">${R.map(r=>`<div class="sumc"><div class="top"><h3>${esc(pLabel(r.p))}</h3><div class="pct">%${r.S.p}</div></div>
+    <div class="bar"><i style="width:${r.S.p}%"></i></div>
+    <div class="meta"><span>${r.S.dn}/${r.S.tot} görev</span><span>${esc(dur(r.S.m)||'0 dk')}${r.S.tm?' / '+esc(dur(r.S.tm)):''}</span></div>
+    ${r.items.length?`<ul class="rlist">${r.items.map(i=>`<li><span class="${i.ok?'y':'n'}">${i.ok?'✓':'○'}</span><span>${esc(i.name)}${i.mins?` <span class="n">${esc(dur(i.mins))}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="note" style="margin:8px 0 0">Bu gün için görev yok.</p>'}
+  </div>`).join('')}</div>
+  <div class="acts" style="margin-bottom:26px"><button type="button" data-share="gun">Günlük raporu paylaş</button></div>
+  <h2 class="sec">Haftalık rapor <span>${esc($('wLbl').textContent)}</span></h2>
+  <div class="sumg">${W.map((w,i)=>{const l=L[i],d=l&&l.S.dn?w.S.p-l.S.p:null;
+    return `<div class="sumc"><div class="top"><h3>${esc(pLabel(w.p))}</h3><div class="pct">%${w.S.p}</div></div>
+    <div class="bar"><i style="width:${w.S.p}%"></i></div>
+    <div class="meta"><span>${w.S.dn}/${w.S.tot} görev · ${esc(dur(w.S.m)||'0 dk')}</span>${d!==null?`<span class="delta ${d>0?'up':d<0?'down':''}">${d>0?'▲ +':d<0?'▼ ':''}${d} puan</span>`:''}</div>
+    ${w.gs.length?`<ul class="rlist">${w.gs.map(x=>`<li><span class="${x.r.ok?'y':'n'}">${x.r.ok?'✓':'○'}</span><span>${esc(x.g.name)} <span class="n">${x.r.done}/${x.r.target}</span></span></li>`).join('')}</ul>`:''}
+    </div>`}).join('')}</div>
+  <div class="sumc" style="margin-bottom:14px"><h3>Gün gün</h3>${legend}
+    ${DAYS.map((d,i)=>`<div class="rrow"><span class="lbl">${DS[i]}</span><div class="rbars">${W.map((w,j)=>{const x=w.days[i];return `<div class="rbar${j?' p2':''}"><span class="t"><i style="width:${x.p}%"></i></span><b>${x.tot?'%'+x.p:'—'}</b></div>`}).join('')}</div></div>`).join('')}
+  </div>
+  <div class="acts"><button type="button" data-share="hafta">Haftalık raporu paylaş</button></div>`;
+  $('report').innerHTML=h;
+  const on=document.querySelector('#rDays .on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+}
+$('report').addEventListener('click',async e=>{
+  const d=e.target.closest('button[data-d]');if(d){rDay=Number(d.dataset.d);renderReport();return}
+  const b=e.target.closest('button[data-share]');if(!b)return;
+  const text=reportText(b.dataset.share);
+  try{if(navigator.share){await navigator.share({title:'Ortak hedeflerimiz',text});return}}catch(err){if(err&&err.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('Rapor kopyalandı, istediğiniz yere yapıştırabilirsiniz')}catch(err){toast('Paylaşılamadı')}
+});
+
 /* ---------- Büyük hedefler ---------- */
 function renderGoals(){
   const act=goals.filter(g=>pct(g)<100),done=goals.length-act.length;
@@ -634,6 +712,9 @@ async function addProgress(id){
 
 /* ---------- Ortak ---------- */
 function render(){
+  $('report').hidden=tab!=='rapor';
+  if(tab==='rapor'){for(const id of ['wgSec','list','tableWrap','filters','view','newBtn'])$(id).hidden=true;$('week').hidden=false;renderReport();return}
+  $('view').hidden=false;
   $('wgSec').hidden=tab!=='program';if(tab==='program'){renderWeekly();renderSummary()}
   $('week').hidden=tab!=='program';$('filters').hidden=tab!=='hedef'||$('filters').hidden;
   $('newBtn').textContent=tab==='program'?'+ Yeni görev':'+ Yeni hedef';
@@ -653,7 +734,7 @@ for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=
 $('newBtn').addEventListener('click',()=>{if(!db){status('Önce bir gruba katılın.',true);return}tab==='program'?openTask(null):openForm(null)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;openAdd=null;for(const x of $('tabs').children)x.classList.toggle('on',x===b);render()});
 $('view').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;openAdd=null;for(const x of $('view').children)x.classList.toggle('on',x===b);render()});
-$('week').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;wOff+=Number(b.dataset.w);render()});
+$('week').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;wOff+=Number(b.dataset.w);if(tab==='rapor')rDay=wOff===0?todayIdx():6;render()});
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filter=b.dataset.f;render()});
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
