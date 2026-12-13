@@ -307,7 +307,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
           <div id="nWeekRow" style="display:grid;gap:10px"><div><b style="font-size:14px;color:var(--mute)">Gün</b><div class="dchips" id="nWDays" style="margin-top:6px"></div></div><input type="hidden" id="nWDay" value="6">
           <label>Saat<input id="nWTime" type="time" value="21:00"></label></div></div>
         <p class="note" id="nState" style="margin:0"></p>
-        <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
+        <div class="btns"><button type="button" class="ghost" id="nTest" hidden>Deneme bildirimi</button><button type="button" class="ghost" id="nOff" hidden>Kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
       </div>
     </section>
     <section class="sbox">
@@ -1239,7 +1239,7 @@ async function renderNotif(){
   $('nTime').value=saved?String(saved.hour).padStart(2,'0')+':'+String(saved.minute||0).padStart(2,'0'):'21:00';$('nWho').value=saved?saved.person:(ps[0]==='_'?'':ps[0]);
   $('nDaily').checked=saved?saved.daily:true;$('nWeekly').checked=saved?saved.weekly:true;
   $('nDailyBody').hidden=!$('nDaily').checked;$('nWeekRow').hidden=!$('nWeekly').checked;
-  $('nOff').hidden=!saved;$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
+  $('nOff').hidden=!saved;$('nTest').hidden=Notification.permission!=='granted';$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
   $('nState').textContent=saved?'✅ Bildirimler bu telefonda açık. Değişiklik yaparsanız “Kaydet”e basın.':'Bildirimler bu telefonda kapalı.';
   if(Notification.permission==='denied')$('nTxt').textContent='Bildirim izni kapalı. Telefonun ayarlarından bu uygulamaya bildirim izni verip tekrar deneyin.';
 }
@@ -1247,6 +1247,7 @@ function renderWDays(){const v=Number($('nWDay').value);$('nWDays').innerHTML=DS
 $('nWDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;$('nWDay').value=b.dataset.wd;renderWDays()});
 $('nWeekly').addEventListener('change',()=>{$('nWeekRow').hidden=!$('nWeekly').checked});
 $('nDaily').addEventListener('change',()=>{$('nDailyBody').hidden=!$('nDaily').checked});
+$('nTest').addEventListener('click',async()=>{try{const r=await navigator.serviceWorker.ready;await r.showNotification('Ortak hedeflerimiz',{body:'Deneme bildirimi: bildirimler bu telefonda çalışıyor.',icon:'icons/icon-192.png',tag:'deneme'});toast('Deneme bildirimi gönderildi')}catch(e){toast('Deneme bildirimi gösterilemedi')}});
 $('nOn').addEventListener('click',async()=>{
   const b=$('nOn');b.disabled=true;
   try{
@@ -1258,7 +1259,7 @@ $('nOn').addEventListener('click',async()=>{
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
     await AppStore.saveSub(sub.toJSON(),{person:ME()||$('nWho').value||'',hour:Number(($('nTime').value||'21:00').split(':')[0]),minute:Number(($('nTime').value||'21:00').split(':')[1])||0,week_day:Number($('nWDay').value),week_hour:Number(($('nWTime').value||'21:00').split(':')[0]),week_minute:Number(($('nWTime').value||'21:00').split(':')[1])||0,daily:$('nDaily').checked,weekly:$('nWeekly').checked});
-    toast('Bildirimler açık: '+[$('nDaily').checked?'her gün '+($('nTime').value||'21:00'):'',$('nWeekly').checked?DAYS[Number($('nWDay').value)]+' '+($('nWTime').value||'21:00')+' haftalık':''].filter(Boolean).join(', '));$('nOff').hidden=false;b.textContent='Kaydet';$('nState').textContent='✅ Bildirimler bu telefonda açık. Değişiklik yaparsanız “Kaydet”e basın.';
+    toast('Bildirimler açık: '+[$('nDaily').checked?'her gün '+($('nTime').value||'21:00'):'',$('nWeekly').checked?DAYS[Number($('nWDay').value)]+' '+($('nWTime').value||'21:00')+' haftalık':''].filter(Boolean).join(', '));$('nOff').hidden=false;$('nTest').hidden=false;b.textContent='Kaydet';$('nState').textContent='✅ Bildirimler bu telefonda açık. Değişiklik yaparsanız “Kaydet”e basın.';
   }catch(e){console.error(e);$('nTxt').textContent='Bildirimler açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'}
   finally{b.disabled=false}
 });
