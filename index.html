@@ -291,6 +291,8 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .nhead{display:flex;align-items:center;gap:12px}.nhead .tt{flex:1}.nhead .tt b{display:block}.nhead .tt small{color:var(--mute);font-size:13px}
 .ncard input[type=time]{height:48px;background:var(--card)}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
+.task.pre{opacity:.5}.task.pre .tx b{font-weight:700}.prei{width:44px;height:44px;display:grid;place-items:center;font-size:20px;flex:none}
+.gdays .pre{opacity:.35;text-decoration:line-through}
 .gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900;white-space:nowrap}.gsec{gap:10px}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
 .adm-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}.adm-sum div{background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px;font-size:12px;font-weight:800;color:var(--mute)}.adm-sum b{display:block;font-size:24px;color:var(--ink)}
 .adm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.adm li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px 12px}
@@ -625,7 +627,9 @@ const slots=t=>isP(t.who)&&people().includes(t.who)?[t.who]:people();
 const doneBy=(t,key,p)=>{const v=t.done&&t.done[key];if(v===true)return true;return !!(v&&typeof v==='object'&&v[p])};
 const isDone=(t,key)=>slots(t).every(p=>doneBy(t,key,p));
 const whoTag=t=>isP(t.who)?(names[t.who]||''):(t.who||'');
-function slotStat(list,key,p){let tot=0,dn=0,m=0,tm=0;for(const t of list)for(const q of slots(t)){if(p&&q!==p)continue;tot++;tm+=Number(t.mins)||0;if(doneBy(t,key,q)){dn++;m+=Number(t.mins)||0}}return {tot,dn,m,tm,p:tot?Math.round(dn/tot*100):0}}
+// Milat: görev eklendiği günden önceki günlerde sayılmaz
+const live=(t,key)=>{if(!t||!t.created||!key)return true;const k=String(key).split('-').map(Number);return ymd(new Date(k[0],k[1]-1,k[2]+Number(t.day||0)))>=ymd(new Date(t.created))};
+function slotStat(list,key,p){let tot=0,dn=0,m=0,tm=0;for(const t of list){if(!live(t,key))continue;for(const q of slots(t)){if(p&&q!==p)continue;tot++;tm+=Number(t.mins)||0;if(doneBy(t,key,q)){dn++;m+=Number(t.mins)||0}}}return {tot,dn,m,tm,p:tot?Math.round(dn/tot*100):0}}
 function renderProgram(){
   const {key,dates}=weekInfo(),e=dates[6];
   $('wLbl').textContent=(wOff===0?'Bu hafta · ':'')+dates[0].getDate()+(dates[0].getMonth()!==e.getMonth()?' '+MONTHS[dates[0].getMonth()]:'')+'–'+e.getDate()+' '+MONTHS[e.getMonth()];
@@ -660,9 +664,9 @@ function renderProgram(){
       ${canWrite?`<div class="qbox"><div class="qa2"><input data-day="${i}" class="qin" maxlength="80" placeholder="${DAYS[i]} için görev ekle, örn. Kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri${qMins?'':' off'}" data-a="qadd" data-day="${i}" aria-label="Ekle">+</button></div>
       <div class="qdur${qWarn?' warn':''}" role="group" aria-label="Süre"><span>Süre:</span>${QD.map(m=>`<button type="button" data-a="qdur" data-m="${m}" class="${qMins===m?'on':''}" aria-pressed="${qMins===m}">${dur(m)}</button>`).join('')}</div>${qWarn?'<p class="qmsg">Önce görevin süresini seçin.</p>':''}</div>`:''}
       ${ts.length?'':'<p class="nod">Bu gün için görev yok.</p>'}
-      <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
-        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}${q==='_'||slots(t).length<2?' solo':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y||q==='_'||slots(t).length<2?'✓':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
-        <div class="tx"><b>${icT(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):canWrite?'<button type="button" class="addm" data-a="tedit">+ Süre ekle</button>':'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
+      <div class="tasks">${ts.map(t=>{const ok=isDone(t,key),pre=!live(t,key);return `<div class="task${ok?' ok':''}${pre?' pre':''}" data-id="${esc(t.id)}">
+        ${pre?'<span class="prei" aria-hidden="true">⏳</span>':`<div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}${q==='_'||slots(t).length<2?' solo':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y||q==='_'||slots(t).length<2?'✓':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>`}
+        <div class="tx"><b>${icT(t)}${esc(t.name)}</b><small>${[pre?'Eklendiği günden önce, sayılmaz':'',t.mins?esc(dur(t.mins)):canWrite?'<button type="button" class="addm" data-a="tedit">+ Süre ekle</button>':'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
         ${canWrite?`<button type="button" class="ed" data-a="tedit" aria-label="${esc(t.name)} düzenle" title="Düzenle">✎</button>`:''}</div>`}).join('')}</div>
 
     </li>`+(all?'':emptyProgram());
@@ -723,7 +727,7 @@ async function toggle(id,p){
 const keyOf=off=>ymd(monday(off));
 function goalStat(g,key){
   const linked=tasks.filter(t=>t.goal===g.id);
-  const per=people().map(p=>{const mine=linked.filter(t=>slots(t).includes(p));if(!mine.length)return null;
+  const per=people().map(p=>{const mine=linked.filter(t=>slots(t).includes(p)&&live(t,key));if(!mine.length)return null;
     const done=mine.filter(t=>doneBy(t,key,p)).length,target=Math.max(1,Math.min(mine.length,Number(g.target)||mine.length));
     return {p,done,target,ok:done>=target,pc:Math.min(100,Math.round(done/target*100))}}).filter(Boolean);
   const pc=per.length?Math.round(per.reduce((s,x)=>s+x.pc,0)/per.length):0;
@@ -933,7 +937,7 @@ Türkçe, sıcak ve samimi bir dille kısa bir hafta özeti yaz: en fazla 5 kıs
 /* ---------- Rapor (günlük / haftalık Z raporu) ---------- */
 const pLabel=p=>p==='_'?'Siz':pname(p);
 function dayReport(di,key){
-  const ts=tasks.filter(t=>Number(t.day)===di).sort((a,b)=>(a.created||0)-(b.created||0));
+  const ts=tasks.filter(t=>Number(t.day)===di&&live(t,key)).sort((a,b)=>(a.created||0)-(b.created||0));
   return people().map(p=>{const mine=ts.filter(t=>slots(t).includes(p));const S=ME()&&p!==ME()?statFor(p,key,di):slotStat(mine,key,p);
     return {p,S,hidden:!!(ME()&&p!==ME()),items:mine.map(t=>({name:t.name,mins:t.mins,ok:doneBy(t,key,p)}))}});
 }
@@ -964,14 +968,14 @@ function renderReport(){
   const d=l&&l.S.tot&&l.S.dn?w.S.p-l.S.p:null;
   // rutinler: ada göre topla (bugüne kadar)
   const agg=new Map();
-  for(const t of tasks){if(!slots(t).includes(P)||Number(t.day)>ti)continue;const k=String(t.name||'').trim().toLocaleLowerCase('tr');
+  for(const t of tasks){if(!slots(t).includes(P)||Number(t.day)>ti||!live(t,key))continue;const k=String(t.name||'').trim().toLocaleLowerCase('tr');
     const x=agg.get(k)||{name:t.name,tot:0,dn:0,m:0};x.tot++;if(doneBy(t,key,P)){x.dn++;x.m+=Number(t.mins)||0}agg.set(k,x)}
   const rs=[...agg.values()].map(x=>({...x,p:Math.round(x.dn/x.tot*100)})).sort((a,b)=>b.p-a.p||b.tot-a.tot);
   const days=w.days.map((x,i)=>({...x,i}));
   const full=days.filter(x=>x.i<=ti&&x.tot&&x.dn===x.tot).length;
   let streak=0;for(let i=ti;i>=0;i--){const x=days[i];if(!x.tot)continue;if(x.dn===x.tot)streak++;else if(i===ti&&wOff===0)continue;else break}
   const best=days.filter(x=>x.i<=ti&&x.tot).sort((a,b)=>b.p-a.p||b.dn-a.dn)[0];
-  const weak=rs.filter(x=>x.p<100).sort((a,b)=>a.p-b.p)[0];
+  const weak=rs.filter(x=>x.p<100&&x.tot>=2).sort((a,b)=>a.p-b.p)[0];
   const line=[d===null?(wOff===0?'Haftanın sonunda geçen haftayla karşılaştıracağım.':''):d>0?`Geçen haftadan ${d} puan öndesiniz.`:d<0?`Geçen haftanın ${-d} puan gerisindesiniz.`:'Geçen haftayla aynı tempodasınız.',
     full?`${full} günün tamamını bitirdiniz.`:'',weak?`En çok aksayan: ${weak.name}.`:rs.length?'Tüm rutinleri aksatmadan yaptınız!':''].filter(Boolean).join(' ');
   const others=ps.length>1?W.filter(x=>x.p!==P):[];
@@ -1096,7 +1100,7 @@ function renderGoals(){
     return `<li class="g${p===100?' done':''}" data-id="${esc(g.id)}">
       <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${isPer(g)?`<span class="gw">${esc(FREQ.find(f=>f[0]===g.freq)[3])}</span>`:''}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
       ${contribBar(g,p)}
-      ${Array.isArray(g.days)&&g.days.length?`<div class="dchips gdays">${g.days.map(d=>{const dt=ymd(new Date(monday(0).getTime()+d*864e5)),on=!!(g.ticks&&g.ticks[dt]);return `<button type="button" data-a="gtick" data-dt="${dt}" class="${on?'on':''}" aria-pressed="${on}"${canWrite?'':' disabled'}>${on?'✓':DS[d]}</button>`}).join('')}</div>`:''}
+      ${Array.isArray(g.days)&&g.days.length?`<div class="dchips gdays">${g.days.map(d=>{const dt=ymd(new Date(monday(0).getTime()+d*864e5)),on=!!(g.ticks&&g.ticks[dt]),pre=!on&&g.created&&dt<ymd(new Date(g.created));return `<button type="button" data-a="gtick" data-dt="${dt}" class="${on?'on':''}${pre?' pre':''}" aria-pressed="${on}"${canWrite&&!pre?'':' disabled'} title="${pre?'Hedef bu günden sonra eklendi':''}">${on?'✓':DS[d]}</button>`}).join('')}</div>`:''}
       <div class="meta"><span>${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
       ${h?`<div class="hist">Son güncelleme: ${esc(h.d)} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
       ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
@@ -1181,7 +1185,7 @@ function renderFocus(vis,key,byDay){
   const T=slotStat(byDay[ti],key,P),W=slotStat(vis,key,P);
   let before=0;for(let i=0;i<ti;i++)before+=slotStat(byDay[i],key,P).tot;
   const expP=W.tot?Math.round((before+T.tot)/W.tot*100):0;
-  const missed=[];for(let i=0;i<ti;i++)for(const t of byDay[i])for(const q of slots(t)){if(P&&q!==P)continue;if(!doneBy(t,key,q))missed.push(t.name+(people()[0]==='_'||P?'':' ('+pname(q)+')'))}
+  const missed=[];for(let i=0;i<ti;i++)for(const t of byDay[i]){if(!live(t,key))continue;for(const q of slots(t)){if(P&&q!==P)continue;if(!doneBy(t,key,q))missed.push(t.name+(people()[0]==='_'||P?'':' ('+pname(q)+')'))}}
   const left=T.tot-T.dn,leftM=T.tm-T.m;
   const diff=W.p-Math.round(before/Math.max(1,W.tot)*100);
   const head=!T.tot?'Bugün planlı görev yok':left===0?'Bugünün hepsi tamam!':`Bugün ${left} görev kaldı${leftM>0?' · '+dur(leftM):''}`;
