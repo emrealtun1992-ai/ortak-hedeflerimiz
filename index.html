@@ -290,6 +290,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .nhead{display:flex;align-items:center;gap:12px}.nhead .tt{flex:1}.nhead .tt b{display:block}.nhead .tt small{color:var(--mute);font-size:13px}
 .ncard input[type=time]{height:48px;background:var(--card)}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
+.flbl{display:block;font-size:15px;margin-top:4px}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
@@ -471,8 +472,10 @@ body.planning #newBtn{display:none!important}
   <form id="form">
     <h2 id="fTitle">Yeni hedef</h2>
     <label>Hedefin adı<input id="fName" required maxlength="80" placeholder="Örn. Tatil için birikim"></label>
-    <label>Birim (ne ile ölçeceksiniz?)<input id="fUnit" maxlength="16" placeholder="Örn. kitap, kg, ₺, gün, km"></label>
-    <div class="mtypes" id="fMt" aria-label="Hazır birimler"></div>
+    <b class="flbl">Ne ile ölçeceksiniz?</b>
+    <div class="mtypes" id="fMt" role="group" aria-label="Birim"></div>
+    <label id="fUnitL" hidden>Biriminizi yazın (yalnızca harf)<input id="fUnit" maxlength="16" placeholder="Örn. km, sayfa, ders" autocomplete="off"></label>
+    <div id="fFreqW"><b class="flbl">Ne sıklıkla?</b><div class="mtypes" id="fFreq" role="group" aria-label="Sıklık"></div></div>
     <div id="fDaysW" hidden><b style="font-size:15px">Hangi günler?</b><div class="dchips" id="fDays" style="margin-top:6px"></div></div>
     <p class="note" id="fHelp" style="margin:0"></p>
     <div class="row">
@@ -481,7 +484,7 @@ body.planning #newBtn{display:none!important}
     </div>
     <label>Son tarih (isteğe bağlı)<input id="fDue" type="date"></label>
     <label id="fWhoL">Kimin hedefi?<select id="fWho"></select></label>
-    <div class="row"><label>Kategori<select id="fCat"></select></label><label>Simge<select id="fIcon"></select></label></div>
+    <label>Kategori<select id="fCat"></select></label>
     <p class="note warn" id="fErr" hidden></p>
     <div class="btns">
       <button type="button" class="ghost" id="fDel" hidden>Sil</button>
@@ -545,7 +548,7 @@ const MT=[
  {k:'adet',l:'🔢 Adet',u:'adet',cat:'diger',cur:'Şimdiye kadar yapılan',tg:'Hedeflenen sayı',ec:'2',et:'10',ex:'Örnek: 10 kurs videosu bitirmek istiyorsunuz, 2’si bitti.'},
  {k:'ozel',l:'✏️ Diğer',u:'',cat:'diger',cur:'Şu an',tg:'Hedef',ec:'0',et:'100',ex:'Birimi kendiniz yazın (örn. km, sayfa). Sonra şu anki durumunuzu ve ulaşmak istediğiniz sayıyı girin.'}];
 const mtOf=g=>{if(g&&g.mt&&MT.find(m=>m.k===g.mt))return g.mt;const u=String(g&&g.unit||'').trim().toLocaleLowerCase('tr');const m=MT.find(m=>m.u&&m.u===u);return m?m.k:(g?'ozel':'para')};
-const pct=g=>{const t=Number(g.target)||0,c=Number(g.current)||0,st=g.start!=null?Number(g.start):null;
+const pct=g=>{const t=Number(g.target)||0,c=curOf(g),st=g.start!=null?Number(g.start):null;
   if(st!=null&&t<st){return Math.max(0,Math.min(100,Math.round((st-c)/(st-t)*100)))}
   if(t<=0)return 0;return Math.max(0,Math.min(100,Math.round(c/t*100)))};
 const dur=m=>{m=Math.round(Number(m)||0);if(!m)return '';const h=Math.floor(m/60),r=m%60;return h?(h+' saat'+(r?' '+r+' dk':'')):r+' dk'};
@@ -1048,7 +1051,7 @@ $('books').addEventListener('click',async e=>{
 /* ---------- Büyük hedefler ---------- */
 function contribBar(g,p){
   const c=g.contrib||{},ks=people().filter(k=>isP(k)&&Number(c[k])>0),tot=ks.reduce((a,k)=>a+Number(c[k]),0);
-  if(isP(g.who)||!ks.length||setOf(g)||!(Number(g.current)>0))return `<div class="bar"><i style="width:${p}%"></i></div>`;
+  if(isP(g.who)||!ks.length||setOf(g)||isPer(g)||!(Number(g.current)>0))return `<div class="bar"><i style="width:${p}%"></i></div>`;
   const cur=Number(g.current)||0,u=g.unit?' '+esc(g.unit):'';
   return `<div class="bar cb">${ks.map(k=>`<i class="${k}" style="width:${p*Math.min(1,Number(c[k])/Math.max(cur,tot))}%"></i>`).join('')}${tot<cur?`<i class="rest" style="width:${p*(cur-tot)/cur}%"></i>`:''}</div>
   <div class="ctb">${ks.map(k=>`<span class="${k}">${ME()===k?'Siz':esc(names[k]||'')} ${nf.format(Number(c[k]))}${u}</span>`).join('')}</div>`}
@@ -1075,40 +1078,48 @@ function renderGoals(){
   if(!goals.length){$('list').innerHTML=`<li class="empty"><b>Henüz büyük hedef yok</b>Uzun vadeli hedeflerinizi “+ Yeni hedef” ile ekleyin. Örneğin: yılda 24 kitap, 75 kilo, tatil için 50.000 ₺ birikim.</li>`;return}
   $('list').innerHTML=shown.map(g=>{
     const p=pct(g),u=g.unit?' '+esc(g.unit):'',dl=daysLeft(g.due);
-    const left=Math.abs((Number(g.target)||0)-(Number(g.current)||0));const setT=MT.find(x=>x.k===mtOf(g))?.set;
+    const left=Math.abs((Number(g.target)||0)-curOf(g));const fw=isPer(g)?FREQ.find(f=>f[0]===g.freq):null;const setT=MT.find(x=>x.k===mtOf(g))?.set;
     let when='';if(dl!==null)when=p===100?'':dl>0?`${dl} gün kaldı`:dl===0?'Son gün bugün':`${-dl} gün geçti`;
     const h=(g.hist||[]).slice(-1)[0];
     return `<li class="g${p===100?' done':''}" data-id="${esc(g.id)}">
-      <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${people()[0]==='_'?'':isP(g.who)?`<span class="gw me">${ME()&&g.who===ME()?'Benim':esc(names[g.who]||'')}</span>`:'<span class="gw sh">👥 Birlikte</span>'}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
+      <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${people().length<2?'':isP(g.who)?`<span class="gw me">${ME()&&g.who===ME()?'Benim':esc(names[g.who]||'')}</span>`:'<span class="gw sh">👥 Birlikte</span>'}${isPer(g)?`<span class="gw">${esc(FREQ.find(f=>f[0]===g.freq)[3])}</span>`:''}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
       ${contribBar(g,p)}
       ${Array.isArray(g.days)&&g.days.length?`<div class="dchips gdays">${g.days.map(d=>{const dt=ymd(new Date(monday(0).getTime()+d*864e5)),on=!!(g.ticks&&g.ticks[dt]);return `<button type="button" data-a="gtick" data-dt="${dt}" class="${on?'on':''}" aria-pressed="${on}"${canWrite?'':' disabled'}>${on?'✓':DS[d]}</button>`}).join('')}</div>`:''}
-      <div class="meta"><span><strong>${nf.format(Number(g.current)||0)}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?'Tamamlandı, tebrikler!':'Kalan: '+nf.format(left)+u}</span></div>
+      <div class="meta"><span>${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
       ${h?`<div class="hist">Son güncelleme: ${esc(h.d)} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
       ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
         :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button></div>`):''}
     </li>`}).join('');
   if(openAdd){const q=$('qIn');if(q)q.focus()}
 }
-let fMt='para';
+let fMt='para',fFreq='toplam';
+const FREQ=[['toplam','Toplam (bir kez)','Şimdiye kadar','Toplam'],['gunluk','Her gün','Bugün','Günlük'],['haftalik','Her hafta','Bu hafta','Haftalık'],['aylik','Her ay','Bu ay','Aylık']];
+const pKey=f=>{const t=new Date();return f==='gunluk'?ymd(t):f==='haftalik'?ymd(monday(0)):f==='aylik'?ymd(t).slice(0,7):''};
+const isPer=g=>g&&g.freq&&g.freq!=='toplam'&&!setOf(g)&&mtOf(g)!=='gun';
+const curOf=g=>isPer(g)?Number((g.per||{})[pKey(g.freq)])||0:Number(g.current)||0;
 let fDays=[];
 const unitMt=u=>{u=String(u||'').trim().toLocaleLowerCase('tr');return MT.find(m=>m.u&&m.u.toLocaleLowerCase('tr')===u)||MT.find(m=>m.k==='ozel')};
-function renderMt(){const u=$('fUnit').value.trim(),m=unitMt(u);fMt=m.k;
-  $('fMt').innerHTML=MT.filter(x=>x.u).map(x=>`<button type="button" data-u="${esc(x.u)}" class="${x.k===fMt?'on':''}">${x.l}</button>`).join('');
+function renderMt(){const m=MT.find(x=>x.k===fMt)||MT[0];const u=fMt==='ozel'?$('fUnit').value.trim():m.u;
+  $('fMt').innerHTML=MT.map(x=>`<button type="button" data-k="${x.k}" class="${x.k===fMt?'on':''}" aria-pressed="${x.k===fMt}">${x.l}</button>`).join('');
+  $('fUnitL').hidden=fMt!=='ozel';
+  const nofq=!!m.set||fMt==='gun';$('fFreqW').hidden=nofq;if(nofq)fFreq='toplam';
+  $('fFreq').innerHTML=FREQ.map(f=>`<button type="button" data-q="${f[0]}" class="${f[0]===fFreq?'on':''}" aria-pressed="${f[0]===fFreq}">${f[1]}</button>`).join('');
+  const per=fFreq!=='toplam',fw=FREQ.find(f=>f[0]===fFreq);
   const gun=fMt==='gun';$('fDaysW').hidden=!gun;
   if(gun)$('fDays').innerHTML=DS.map((d,i)=>`<button type="button" data-fd="${i}" class="${fDays.includes(i)?'on':''}" aria-pressed="${fDays.includes(i)}">${d}</button>`).join('');
-  $('fCurL').textContent=(fMt==='ozel'?'Şu an':m.cur)+(u?' ('+u+')':'');$('fTargetL').textContent=(fMt==='ozel'?'Ulaşmak istediğiniz':m.tg)+(u?' ('+u+')':'');
+  $('fCurL').textContent=(per?fw[2]+' şimdiye kadar':fMt==='ozel'?'Şu an':m.cur)+(u?' ('+u+')':'');$('fTargetL').textContent=(per?fw[3]+' hedef':fMt==='ozel'?'Ulaşmak istediğiniz':m.tg)+(u?' ('+u+')':'');
   $('fCur').placeholder='Örn. '+m.ec;$('fTarget').placeholder='Örn. '+m.et;
-  $('fHelp').textContent=gun?'Seçtiğiniz günlerde hedef kartında o günün kutusuna tik atarsınız; her tik 1 gün sayılır.':fMt==='ozel'?'Birimi yazın ya da hazır birimlerden birine dokunun. Sonra şu anki durumunuzu ve ulaşmak istediğiniz sayıyı girin.':m.ex}
-$('fMt').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;$('fUnit').value=b.dataset.u;renderMt();if(!editId)$('fCat').value=unitMt(b.dataset.u).cat});
+  $('fHelp').textContent=gun?'Seçtiğiniz günlerde hedef kartında o günün kutusuna tik atarsınız; her tik 1 gün sayılır.':per?`${fw[3]} hedef: sayaç ${fFreq==='gunluk'?'her gün':fFreq==='haftalik'?'her pazartesi':'her ayın başında'} sıfırdan başlar. Örneğin ${fFreq==='gunluk'?'günde 10.000 adım':fFreq==='haftalik'?'haftada 2 kitap':'ayda 3.000 ₺ birikim'}.`:m.ex}
+$('fMt').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;fMt=b.dataset.k;if(fMt!=='ozel')$('fUnit').value='';renderMt();if(!editId)$('fCat').value=(MT.find(x=>x.k===fMt)||{}).cat||'diger';if(fMt==='ozel')$('fUnit').focus()});
+$('fFreq').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;fFreq=b.dataset.q;renderMt()});
 $('fDays').addEventListener('click',e=>{const b=e.target.closest('button[data-fd]');if(!b)return;const d=Number(b.dataset.fd);fDays=fDays.includes(d)?fDays.filter(x=>x!==d):[...fDays,d].sort();renderMt()});
-$('fUnit').addEventListener('input',renderMt);
+$('fUnit').addEventListener('input',()=>{const i=$('fUnit'),v=i.value.replace(/[0-9.,+\-*/=%]/g,'');if(v!==i.value)i.value=v;renderMt()});
 function openForm(g){
   editId=g?g.id:null;$('fTitle').textContent=g?'Hedefi düzenle':'Yeni hedef';$('fErr').hidden=true;$('fDel').hidden=!g;
   $('fName').value=g?g.name:'';$('fCat').value=g?(g.cat||'diger'):'diger';
-  $('fCur').value=g?nf.format(Number(g.current)||0):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
-  fDays=g&&Array.isArray(g.days)?[...g.days]:[];$('fUnit').value=g?(g.unit||''):'';$('fDue').value=g?(g.due||''):'';renderMt();
+  fMt=g?mtOf(g):'para';fFreq=g&&g.freq?g.freq:'toplam';$('fCur').value=g?nf.format(curOf(g)):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
+  fDays=g&&Array.isArray(g.days)?[...g.days]:[];$('fUnit').value=g&&mtOf(g)==='ozel'?(g.unit||''):'';$('fDue').value=g?(g.due||''):'';renderMt();
   $('fWho').innerHTML=whoOpts(g?g.who||'':(isP(scope)?scope:scope===''?'':(ME()||'')));$('fWhoL').hidden=people()[0]==='_';
-  $('fIcon').innerHTML=icOpts(g&&g.icon||'',g?g.name:'',$('fCat').value);
   $('dlg').showModal();
 }
 $('form').addEventListener('submit',async e=>{
@@ -1116,9 +1127,10 @@ $('form').addEventListener('submit',async e=>{
   const name=$('fName').value.trim(),target=num($('fTarget').value),cur=$('fCur').value.trim()?num($('fCur').value):0;
   if(!name||!(target>0)||isNaN(cur)){$('fErr').textContent='Lütfen bir ad ve sıfırdan büyük bir hedef sayısı girin.';$('fErr').hidden=false;return}
   const old=editId?goals.find(g=>g.id===editId):null;
-  const mtu=$('fUnit').value.trim();
-  const data={name,icon:$('fIcon').value,who:$('fWho').value||'',cat:$('fCat').value,mt:fMt,days:fMt==='gun'?fDays:[],ticks:old?.ticks||{},start:target<cur?(old&&old.start!=null&&Number(old.start)>cur?Number(old.start):cur):null,target,current:cur,unit:mtu,due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[],contrib:old?.contrib||{}};
-  if(old&&cur!==Number(old.current))data.hist=[...data.hist,{d:today(),v:cur-(Number(old.current)||0)}].slice(-20);
+  const mtu=fMt==='ozel'?$('fUnit').value.trim():(MT.find(x=>x.k===fMt)||{}).u||'';
+  const perG=fFreq!=='toplam'&&!(MT.find(x=>x.k===fMt)||{}).set&&fMt!=='gun';
+  const data={name,icon:'',who:$('fWho').value||'',cat:$('fCat').value,mt:fMt,days:fMt==='gun'?fDays:[],ticks:old?.ticks||{},start:target<cur?(old&&old.start!=null&&Number(old.start)>cur?Number(old.start):cur):null,target,current:perG?Math.max(0,(Number(old?.current)||0)+cur-(old?curOf(old):0)):cur,freq:perG?fFreq:'toplam',per:perG?{...(old?.per||{}),[pKey(fFreq)]:cur}:(old?.per||{}),unit:mtu,due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[],contrib:old?.contrib||{}};
+  if(old&&cur!==curOf(old))data.hist=[...data.hist,{d:today(),v:cur-curOf(old)}].slice(-20);
   $('dlg').close();
   try{await gCol.doc(editId||undefined).set(data);toast(old?'Hedef güncellendi':'Hedef eklendi')}catch(err){failed(err)}
 });
@@ -1133,10 +1145,11 @@ async function addProgress(id){
   if(!g||isNaN(v)||(v===0&&!MT.find(x=>x.k===mtOf(g))?.set)){$('qIn')?.focus();return}
   const setT=MT.find(x=>x.k===mtOf(g))?.set;
   const nc=Math.round((setT?v:(Number(g.current)||0)+v)*100)/100;if(setT)v=Math.round((nc-(Number(g.current)||0))*100)/100;
+  const pg=isPer(g)?{per:{...(g.per||{}),[pKey(g.freq)]:Math.round((curOf(g)+v)*100)/100}}:{};
   const hist=[...(g.hist||[]),{d:today(),v}].slice(-20);
   openAdd=null;render();
-  try{await gCol.doc(id).update(setT?{current:nc,hist}:{current:nc,hist,contrib:addC(g,v)});
-    toast((pct({...g,current:nc})===100&&pct(g)<100)?'Hedefe ulaştınız, tebrikler!':'İlerleme kaydedildi')}catch(err){failed(err)}
+  try{await gCol.doc(id).update(setT?{current:nc,hist}:{current:nc,hist,contrib:addC(g,v),...pg});
+    toast((pct({...g,current:nc,...pg})===100&&pct(g)<100)?'Hedefe ulaştınız, tebrikler!':'İlerleme kaydedildi')}catch(err){failed(err)}
 }
 
 /* ---------- Ortak ---------- */
@@ -1201,7 +1214,7 @@ for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=
 $('newBtn').addEventListener('click',()=>{if(!db){status('Önce bir gruba katılın.',true);return}tab==='program'?openTask(null):tab==='kitap'?openBookForm(null):openForm(null)});
 const icLive=()=>{};
 $('tName').addEventListener('input',()=>icLive('tIcon','tName'));
-$('fName').addEventListener('input',()=>icLive('fIcon','fName','fCat'));$('fCat').addEventListener('change',()=>icLive('fIcon','fName','fCat'));
+
 $('gUpd').addEventListener('click',async()=>{const b=$('gUpd');b.disabled=true;b.textContent='Denetleniyor…';
   try{if(swReg){await swReg.update();if(swReg.installing||swReg.waiting){b.textContent='Yükleniyor…';setTimeout(()=>location.reload(),1500);return}}}catch(e){}
   b.textContent='En güncel sürümdesiniz';setTimeout(()=>{b.disabled=false;b.textContent='Güncellemeleri denetle'},2500)});
