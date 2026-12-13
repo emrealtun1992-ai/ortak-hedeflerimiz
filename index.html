@@ -143,6 +143,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute);font-weight:700}
 .meta strong{color:var(--ink)}
 .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts .gdel{margin-left:auto;color:#e11d48;background:color-mix(in srgb,#e11d48 10%,transparent);min-width:48px;font-size:18px}
 .acts .add{flex:1 1 auto}
 .quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .quick input{flex:1 1 120px}
@@ -533,6 +534,13 @@ body.planning #newBtn{display:none!important}
   </form>
 </dialog>
 
+<dialog id="dlgGD"><form method="dialog">
+  <h2 id="gdQ">Silinsin mi?</h2>
+  <p class="note" id="gdTxt" style="margin:0"></p>
+  <button type="button" class="danger" id="gdDel">Evet, sil</button>
+  <button type="button" id="gdHide" hidden>Benim listemden kaldır</button>
+  <button type="submit" class="ghost">Vazgeç</button>
+</form></dialog>
 <dialog id="dlg">
   <form id="form">
     <h2 id="fTitle">Yeni hedef</h2>
@@ -552,7 +560,7 @@ body.planning #newBtn{display:none!important}
     <label>Kategori<select id="fCat"></select></label>
     <p class="note warn" id="fErr" hidden></p>
     <div class="btns">
-      <button type="button" class="ghost" id="fDel" hidden>Sil</button>
+      <button type="button" class="ghost dangerT" id="fDel" hidden>🗑 Sil</button>
       <button type="button" data-close>Vazgeç</button>
       <button type="submit" class="pri">Kaydet</button>
     </div>
@@ -1146,7 +1154,7 @@ function renderGoals(){
   const opts=[['hepsi','Hepsi'],...CATS.filter(c=>used.includes(c[0]))];
   $('filters').hidden=used.length<2;
   $('filters').innerHTML=opts.map(o=>`<button type="button" data-f="${o[0]}" class="${filter===o[0]?'on':''}">${o[1]}</button>`).join('');
-  const shown=goals.filter(inScope).filter(g=>filter==='hepsi'||(g.cat||'diger')===filter)
+  const shown=goals.filter(g=>!(ME()&&g.hide&&g.hide[ME()])).filter(inScope).filter(g=>filter==='hepsi'||(g.cat||'diger')===filter)
     .sort((a,b)=>(pct(a)===100)-(pct(b)===100)||(a.created||0)-(b.created||0));
   $('list').hidden=view!=='kart'&&goals.length>0;$('tableWrap').hidden=view!=='cizelge'||!goals.length;
   if(view==='cizelge'&&goals.length){
@@ -1170,7 +1178,7 @@ function renderGoals(){
       <div class="meta"><span>${setT?`Şu an <strong>${nf.format(curOf(g))}${u}</strong> · hedef ${nf.format(Number(g.target)||0)}${u}`:`${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}`}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
       ${h?`<div class="hist">Son güncelleme: ${esc(fmtD(h.d))} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
       ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
-        :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button></div>`):''}
+        :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button><button type="button" class="gdel" data-a="gdel" aria-label="“${esc(g.name)}” hedefini sil" title="Sil">🗑</button></div>`):''}
     </li>`};
   const solo=!ME()&&people().length<2,mine=solo?shown:shown.filter(g=>isP(g.who)),sh=solo?[]:shown.filter(g=>!isP(g.who));
   const grp=people().length>1;
@@ -1215,16 +1223,22 @@ $('form').addEventListener('submit',async e=>{
   const old=editId?goals.find(g=>g.id===editId):null;
   const mtu=fMt==='ozel'?$('fUnit').value.trim():(MT.find(x=>x.k===fMt)||{}).u||'';
   const perG=fFreq!=='toplam'&&!(MT.find(x=>x.k===fMt)||{}).set&&fMt!=='gun';
-  const data={name,icon:'',who:$('fWho').value||'',cat:$('fCat').value,mt:fMt,days:fMt==='gun'?fDays:[],ticks:old?.ticks||{},start:target<cur?(old&&old.start!=null&&Number(old.start)>cur?Number(old.start):cur):null,target,current:perG?Math.max(0,(Number(old?.current)||0)+cur-(old?curOf(old):0)):cur,freq:perG?fFreq:'toplam',per:perG?{...(old?.per||{}),[pKey(fFreq)]:cur}:(old?.per||{}),unit:mtu,due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[],contrib:old?.contrib||{}};
+  const data={name,icon:'',by:old?(old.by||''):(ME()||''),hide:old?.hide||{},who:$('fWho').value||'',cat:$('fCat').value,mt:fMt,days:fMt==='gun'?fDays:[],ticks:old?.ticks||{},start:target<cur?(old&&old.start!=null&&Number(old.start)>cur?Number(old.start):cur):null,target,current:perG?Math.max(0,(Number(old?.current)||0)+cur-(old?curOf(old):0)):cur,freq:perG?fFreq:'toplam',per:perG?{...(old?.per||{}),[pKey(fFreq)]:cur}:(old?.per||{}),unit:mtu,due:$('fDue').value||'',created:old?.created||Date.now(),hist:old?.hist?[...old.hist]:[],contrib:old?.contrib||{}};
   if(old&&cur!==curOf(old))data.hist=[...data.hist,{d:today(),v:cur-curOf(old)}].slice(-20);
   $('dlg').close();
   try{await gCol.doc(editId||undefined).set(data);toast(old?'Hedef güncellendi':'Hedef eklendi')}catch(err){failed(err)}
 });
-$('fDel').addEventListener('click',async()=>{
-  const g=goals.find(x=>x.id===editId);if(!g)return;$('dlg').close();
-  const {id,...data}=g;
-  try{await gCol.doc(id).delete();toast('“'+g.name+'” silindi',{col:gCol,id,data})}catch(err){failed(err)}
-});
+$('fDel').addEventListener('click',()=>{const g=goals.find(x=>x.id===editId);if(!g)return;$('dlg').close();askDelGoal(g)});
+/* Hedef silme: kişisel hedefi sahibi siler. Ortak hedefi yalnızca oluşturan siler (herkes için);
+   diğerleri "Benim listemden kaldır" ile kendi ekranından gizler, katkıları korunur. */
+function askDelGoal(g){if(!g)return;
+  const shared=!isP(g.who),creator=!shared||!g.by||!ME()||g.by===ME();
+  $('gdQ').textContent='“'+g.name+'” silinsin mi?';
+  $('gdTxt').textContent=!shared?'Hedef ve bütün ilerleme kayıtları silinir.':creator?'Bu ortak bir hedef. Silerseniz grubunuzdaki herkes için silinir.':'Bu ortak hedefi '+(pname(g.by)||'başka bir üye')+' oluşturdu; yalnızca o silebilir. İsterseniz hedefi kendi listenizden kaldırabilirsiniz; şimdiye kadarki katkınız hedefte kalır.';
+  $('gdDel').hidden=!creator;$('gdDel').textContent=shared?'Herkes için sil':'Evet, sil';$('gdHide').hidden=!(shared&&ME());
+  $('gdDel').onclick=async()=>{$('dlgGD').close();const {id,...data}=g;try{await gCol.doc(id).delete();toast('“'+g.name+'” silindi',{col:gCol,id,data})}catch(err){failed(err)}};
+  $('gdHide').onclick=async()=>{$('dlgGD').close();const hide={...(g.hide||{}),[ME()]:true};try{await gCol.doc(g.id).update({hide});toast('“'+g.name+'” listenizden kaldırıldı',{col:gCol,id:g.id,data:(({id,...d})=>d)(g)})}catch(err){failed(err)}};
+  $('dlgGD').showModal()}
 const addC=(g,v)=>{const m=ME();if(!m||isP(g.who)||!v)return g.contrib||{};const c={...(g.contrib||{})};c[m]=Math.round(((Number(c[m])||0)+v)*100)/100;return c};
 async function addProgress(id){
   const g=goals.find(x=>x.id===id);let v=num($('qIn')?.value);
@@ -1377,6 +1391,7 @@ $('list').addEventListener('click',e=>{
   else if(a==='gtick'){const g=goals.find(x=>x.id===id);if(!g||!canWrite)return;const dt=b.dataset.dt,ticks={...(g.ticks||{})},on=!ticks[dt];if(on)ticks[dt]=true;else delete ticks[dt];
     const nc=Math.max(0,(Number(g.current)||0)+(on?1:-1));gCol.doc(id).update({ticks,current:nc,contrib:addC(g,on?1:-1),hist:[...(g.hist||[]),{d:today(),v:on?1:-1}].slice(-20)}).then(()=>{if(on&&pct({...g,current:nc})===100&&pct(g)<100)toast('Hedefe ulaştınız, tebrikler!')}).catch(failed)}
   else if(a==='edit')openForm(goals.find(g=>g.id===id));
+  else if(a==='gdel')askDelGoal(goals.find(g=>g.id===id));
 });
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('qin')){e.preventDefault();quickAdd(Number(e.target.dataset.day));return}if(e.key==='Enter'&&e.target.id==='qIn'){e.preventDefault();addProgress(e.target.closest('li').dataset.id)}else if(e.key==='Escape'&&e.target.id==='qIn'){openAdd=null;render()}});
 
