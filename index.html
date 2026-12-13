@@ -161,6 +161,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .task.ok .tx b{text-decoration:line-through;opacity:.7}
 .task .tx small{display:block;color:var(--mute);font-size:13px}
 .task .ed{min-height:40px;width:40px;padding:0;background:transparent;color:var(--mute);font-size:18px;border-radius:12px;flex:none}
+.task .addm{all:unset;cursor:pointer;font-size:13px;font-weight:900;color:var(--band);background:var(--track);border-radius:99px;padding:2px 10px}
 .task .tx .who{font-weight:700;font-size:12px;color:var(--mute)}
 .dayc{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px -10px rgba(0,0,0,.18);list-style:none}
 .dayc .dh{display:flex;align-items:center;gap:12px;margin-bottom:8px}.dayc .dh h3{margin:0;font-size:20px;font-weight:900;flex:1}
@@ -290,6 +291,8 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .nhead{display:flex;align-items:center;gap:12px}.nhead .tt{flex:1}.nhead .tt b{display:block}.nhead .tt small{color:var(--mute);font-size:13px}
 .ncard input[type=time]{height:48px;background:var(--card)}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
+.gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
+.gnone{list-style:none;background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:14px 16px;color:var(--mute);font-weight:700;font-size:14px}
 .flbl{display:block;font-size:15px;margin-top:4px}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
@@ -318,15 +321,16 @@ body.planning #newBtn{display:none!important}
 <body>
 <div id="onb" hidden><div class="wrap">
   <h1>Rutinlerim</h1>
-  <p>Günlük rutinlerinizi ve haftalık hedeflerinizi birlikte takip edin.</p>
-  <div class="box" id="onbNew"><h2>Yeni başlıyorum</h2><span class="note" style="margin:0" id="onbNewTxt">Kendi grubunuzu kurun. Size bir grup kodu verilir; birlikte takip etmek istediğiniz kişi o kodla katılır.</span>
+  <p>Günlük rutinlerinizi ve hedeflerinizi takip edin. İsterseniz bir hedefi başkasıyla ortak yürütün.</p>
+  <div class="box" id="onbNew"><h2>Başlayalım</h2><span class="note" style="margin:0" id="onbNewTxt">Adınızı yazın, hemen başlayın. Ortak hedef için birini davet etmek isterseniz sonra Ayarlar’dan yaparsınız.</span>
     <label>Adınız<input id="oName" maxlength="20" placeholder="Örn. Emre" autocomplete="given-name"></label>
-    <button type="button" class="pri" id="oCreate">Grubumu kur</button></div>
-  <div class="box" id="onbJoin"><h2>Grup kodum var</h2><span class="note" style="margin:0">Sizi davet eden kişi kodu size gönderir. Kod, onun uygulamasında Ayarlar’da yazar.</span>
-    <label>Grup kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
+    <button type="button" class="pri" id="oCreate">Başla</button></div>
+  <button type="button" id="onbJoinOpen" style="margin-top:16px;background:rgba(255,255,255,.18);color:#fff;width:100%">Davet kodum var</button>
+  <div class="box" id="onbJoin" hidden><h2>Davet kodum var</h2><span class="note" style="margin:0">Sizi ortak hedefe davet eden kişi kodu size gönderir. Kod, onun uygulamasında Ayarlar’da yazar.</span>
+    <label>Davet kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
     <label>Adınız<input id="oName2" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oJoin">Katıl</button></div>
-  <button type="button" id="onbMailOpen" style="margin-top:16px;background:rgba(255,255,255,.18);color:#fff;width:100%">Başka cihazdaki rutinlerimi buraya taşı</button>
+  <button type="button" id="onbMailOpen" style="margin-top:8px;background:rgba(255,255,255,.18);color:#fff;width:100%">Başka cihazdaki rutinlerimi buraya taşı</button>
   <div class="box" id="onbMail" hidden><h2>Rutinlerimi buraya taşı</h2><span class="note" style="margin:0">Eski cihazınızda Ayarlar > “Rutinlerimi başka cihaza taşı” bölümünde belirlediğiniz e-posta ve şifreyi yazın. Bunu yalnızca bir kez yaparsınız; sonra uygulama hep kendiliğinden açılır.</span>
     <label>E-posta<input id="oMail" type="email" autocomplete="username" inputmode="email" placeholder="ornek@mail.com"></label>
     <label>Şifre<input id="oPass" type="password" autocomplete="current-password"></label>
@@ -361,8 +365,8 @@ body.planning #newBtn{display:none!important}
         <p class="note" id="accMsg" role="status" hidden style="margin:0;padding:10px 12px;border-radius:12px;font-weight:700"></p>
       </div></section>
     <section class="sbox">
-    <h2>Grup kodu</h2>
-    <p class="note" id="gTxt" style="margin:0">Davet ettiğiniz kişi uygulamayı açıp “Grup kodum var” bölümüne bu kodu yazınca aynı gruba katılır.</p>
+    <h2>Davet kodu (ortak hedef için)</h2>
+    <p class="note" id="gTxt" style="margin:0">Ortak hedef yürütmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açıp “Davet kodum var”a yazınca ortak hedefleriniz ikinizde de görünür. Rutinleriniz ve kişisel hedefleriniz gizli kalır.</p>
     <div class="code" id="gCode"></div>
     <div class="btns"><button type="button" class="ghost" id="gNew" hidden>Kodu yenile</button><button type="button" id="gCopy">Kodu kopyala</button></div>
     </section>
@@ -452,13 +456,12 @@ body.planning #newBtn{display:none!important}
   <form id="formT">
     <h2 id="tTitle">Yeni görev</h2>
     <label>Görev<input id="tName" required maxlength="80" placeholder="Örn. Kitap okuma"></label>
-    <label>Simge<select id="tIcon"></select></label>
     <label>Gün<select id="tDay"></select></label>
     <div class="row">
       <label>Süre<input id="tDur" inputmode="decimal" placeholder="30"></label>
       <label>Birim<select id="tUnit"><option value="dk">dakika</option><option value="sa">saat</option></select></label>
     </div>
-    <label>Kim yapacak?<select id="tWho"></select></label>
+    <div class="qdur" id="tDq" role="group" aria-label="Hızlı süre"></div>
     <p class="note warn" id="tErr" hidden></p>
     <div class="btns">
       <button type="button" class="ghost" id="tDel" hidden>Sil</button>
@@ -483,7 +486,7 @@ body.planning #newBtn{display:none!important}
       <label><span id="fTargetL">Hedef</span><input id="fTarget" inputmode="decimal" required></label>
     </div>
     <label>Son tarih (isteğe bağlı)<input id="fDue" type="date"></label>
-    <label id="fWhoL">Kimin hedefi?<select id="fWho"></select></label>
+    <label id="fWhoL">Kimin hedefi?<select id="fWho"></select><span class="note" id="fWhoN" style="margin:4px 0 0">Ortak hedefi diğer kişi, davet kodunuzla katılınca görür.</span></label>
     <label>Kategori<select id="fCat"></select></label>
     <p class="note warn" id="fErr" hidden></p>
     <div class="btns">
@@ -511,7 +514,7 @@ body.planning #newBtn{display:none!important}
 <script src="vendor/supabase-2.120.0.js"></script>
 <script src="data.js"></script>
 <script>
-addEventListener('scroll',()=>{const h=document.querySelector('header');if(h)h.classList.toggle('compact',scrollY>60)},{passive:true});
+addEventListener('scroll',()=>{const h=document.querySelector('header');if(!h)return;const c=h.classList.contains('compact');if(!c&&scrollY>200)h.classList.add('compact');else if(c&&scrollY<8)h.classList.remove('compact')},{passive:true});
 /* Güncellemeler: uygulama her öne geldiğinde yeni sürüm var mı bakar; varsa kendini yeniler. */
 let swReg=null,swHad=false;
 const busyUI=()=>!!document.querySelector('dialog[open]')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
@@ -575,6 +578,7 @@ const CAT_IC={birikim:'💰',aliskanlik:'🔁',saglik:'💪',ev:'🏠',diger:'�
 const autoIcon=(name,cat)=>{const n=String(name||'').toLocaleLowerCase('tr');for(const [e,r] of ICON_RX)if(r.test(n))return e;return cat?CAT_IC[cat]||'🎯':'✨'};
 const ICON_LIST=[...new Set([...ICONS.map(x=>x[0]),'🔁','💪','🏠','🎯','✨','❤️','🍳','🛒','📞','🐶','⭐'])];
 const icOf=x=>x&&x.icon?x.icon+' ':'';
+const icT=t=>(t&&(t.icon||autoIcon(t.name)))+' ';
 const icOpts=cur=>`<option value="">Simge yok</option>`+ICON_LIST.map(e=>`<option${e===cur?' selected':''}>${e}</option>`).join('');
 /* Kişi slotları (grup en çok 8 kişi). 'g' yok: CSS sınıfıyla çakışır. */
 const SL=['a','b','c','d','e','f','h','k'];
@@ -636,7 +640,7 @@ function renderProgram(){
       const D=slotStat(ts,key);
       if(!ts.length)return '';
       return `<tr class="dh"><td>${DAYS[i]} ${dates[i].getDate()} ${MONTHS[dates[i].getMonth()]}</td><td></td><td class="n">${D.dn}/${D.tot}</td></tr>`+
-        ts.map(t=>`<tr><td>${icOf(t)}${esc(t.name)}${whoTag(t)?` <span class="tag">${esc(whoTag(t))}</span>`:''}</td><td class="n">${esc(dur(t.mins))||'—'}</td><td class="n ${isDone(t,key)?'ok':''}">${people()[0]==='_'?(isDone(t,key)?'✓ Yapıldı':'Bekliyor'):slots(t).map(q=>esc(pname(q))+' '+(doneBy(t,key,q)?'✓':'—')).join('<br>')}</td></tr>`).join('')}).join('')
+        ts.map(t=>`<tr><td>${icT(t)}${esc(t.name)}${whoTag(t)?` <span class="tag">${esc(whoTag(t))}</span>`:''}</td><td class="n">${esc(dur(t.mins))||'—'}</td><td class="n ${isDone(t,key)?'ok':''}">${people()[0]==='_'?(isDone(t,key)?'✓ Yapıldı':'Bekliyor'):slots(t).map(q=>esc(pname(q))+' '+(doneBy(t,key,q)?'✓':'—')).join('<br>')}</td></tr>`).join('')}).join('')
       +`</tbody><tfoot><tr><td>Hafta toplamı</td><td class="n">${esc(dur(dnM)||'0 dk')}</td><td class="n">%${p}</td></tr></tfoot>`;
     if(!all){$('list').hidden=false;$('list').innerHTML=emptyProgram()}
     return;
@@ -651,28 +655,29 @@ function renderProgram(){
       ${ts.length?'':'<p class="nod">Bu gün için görev yok.</p>'}
       <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
         <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}${q==='_'||slots(t).length<2?' solo':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y||q==='_'||slots(t).length<2?'✓':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
-        <div class="tx"><b>${icOf(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
+        <div class="tx"><b>${icT(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):canWrite?'<button type="button" class="addm" data-a="tedit">+ Süre ekle</button>':'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
         ${canWrite?`<button type="button" class="ed" data-a="tedit" aria-label="${esc(t.name)} düzenle" title="Düzenle">✎</button>`:''}</div>`}).join('')}</div>
 
     </li>`+(all?'':emptyProgram());
 }
 const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Bir gün seçip alttaki kutuya yazın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>👥 Birlikte yapılacaklar</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Üstten bir gün seçin, yukarıdaki kutuya görevinizi yazın, süresini seçip “+”ya basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
 
+function tDqR(){const m=Math.round((num($('tDur').value)||0)*($('tUnit').value==='sa'?60:1));$('tDq').innerHTML=QD.map(x=>`<button type="button" data-m="${x}" class="${m===x?'on':''}">${dur(x)}</button>`).join('')}
 function openTask(t,day){
   editTask=t?t.id:null;$('tTitle').textContent=t?'Görevi düzenle':'Yeni görev';$('tErr').hidden=true;$('tDel').hidden=!t;
   $('tName').value=t?t.name:'';$('tDay').value=String(t?t.day:(day??(selDay??(wOff===0?todayIdx():0))));
   const m=t?Number(t.mins)||0:0;
   if(m&&m%60===0){$('tDur').value=m/60;$('tUnit').value='sa'}else{$('tDur').value=m||'';$('tUnit').value='dk'}
-  $('tWho').innerHTML=whoOpts(t?t.who:(isP(scope)?scope:''));
-  $('tIcon').innerHTML=icOpts(t&&t.icon||'',t?t.name:'');
-  $('dlgT').showModal();
+  tDqR();$('dlgT').showModal();if(t&&!m)setTimeout(()=>$('tDur').focus(),60);
 }
+$('tDq').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const m=Number(b.dataset.m);if(m%60===0){$('tDur').value=m/60;$('tUnit').value='sa'}else{$('tDur').value=m;$('tUnit').value='dk'}tDqR()});
+$('tDur').addEventListener('input',tDqR);$('tUnit').addEventListener('change',tDqR);
 $('formT').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('tName').value.trim(),d=$('tDur').value.trim()?num($('tDur').value):0;
-  if(!name||isNaN(d)||d<0){$('tErr').textContent='Lütfen görevin adını ve geçerli bir süre girin.';$('tErr').hidden=false;return}
+  if(!name||isNaN(d)||!(d>0)){$('tErr').textContent=name?'Lütfen görevin süresini girin ya da aşağıdan seçin.':'Lütfen görevin adını yazın.';$('tErr').hidden=false;return}
   const old=editTask?tasks.find(t=>t.id===editTask):null;
-  const data={name,icon:$('tIcon').value,day:Number($('tDay').value),mins:Math.round(d*($('tUnit').value==='sa'?60:1)),who:$('tWho').value,goal:old?.goal||'',created:old?.created||Date.now(),done:old?.done?{...old.done}:{}};
+  const data={name,icon:old?.icon||'',day:Number($('tDay').value),mins:Math.round(d*($('tUnit').value==='sa'?60:1)),who:old?(old.who||''):(ME()||''),goal:old?.goal||'',created:old?.created||Date.now(),done:old?.done?{...old.done}:{}};
   $('dlgT').close();
   try{await tCol.doc(editTask||undefined).set(data);toast(old?'Görev güncellendi':DAYS[data.day]+' gününe eklendi. Her hafta tekrar eder.')}catch(err){failed(err)}
 });
@@ -689,7 +694,7 @@ async function quickAdd(day){
   const pt=parseTask(txt),name=pt.name,mins=pt.mins||qMins;
   if(!mins){qWarn=true;render();const q=document.querySelector(`.qin[data-day="${day}"]`);if(q){q.value=txt}return}
   inp.value='';qMins=0;qWarn=false;render();
-  try{await tCol.doc().set({name,day,mins,who:isP(scope)?scope:'',created:Date.now(),done:{}});
+  try{await tCol.doc().set({name,day,mins,who:ME()||'',created:Date.now(),done:{}});
     toast('“'+name+'”'+(mins?' ('+dur(mins)+')':'')+' eklendi');
     const again=document.querySelector(`.qin[data-day="${day}"]`);again&&again.focus();
   }catch(err){inp.value=txt;failed(err)}
@@ -729,7 +734,7 @@ function renderWeekly(){
     let streak=0;for(let o=wOff-1;o>wOff-60;o--){if(g.created&&new Date(g.created)>new Date(monday(o).getTime()+7*864e5))break;if(goalStat(g,keyOf(o)).ok)streak++;else break}
     if(s.ok)streak++;
     return `<li class="g${s.ok?' done':''}" data-gid="${esc(g.id)}">
-      <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${s.per.length>1||(s.per[0]&&s.per[0].p!=='_')?s.per.map(x=>esc(pname(x.p))+' '+x.done+'/'+x.target+(x.ok?' ✓':'')).join(' · '):s.done+'/'+s.target+' seans'}${s.ok?' · Bu hafta yakalandı!':''}${streak>1?' · '+streak+' haftadır üst üste':''}</span></div><div class="pct">%${s.p}</div></div>
+      <div class="top"><div><h3>${icT(g)}${esc(g.name)}</h3><span class="chip">${s.per.length>1||(s.per[0]&&s.per[0].p!=='_')?s.per.map(x=>esc(pname(x.p))+' '+x.done+'/'+x.target+(x.ok?' ✓':'')).join(' · '):s.done+'/'+s.target+' seans'}${s.ok?' · Bu hafta yakalandı!':''}${streak>1?' · '+streak+' haftadır üst üste':''}</span></div><div class="pct">%${s.p}</div></div>
       <div class="bar"><i style="width:${s.p}%"></i></div>
       ${s.linked.length?`<div class="meta"><span>${esc(s.linked.slice().sort((a,b)=>a.day-b.day).map(t=>DS[t.day]+(t.mins?' '+dur(t.mins):'')).join(' · '))}</span></div>`:''}
       ${dots?`<div class="dots">Önceki haftalar: ${dots}</div>`:''}
@@ -757,7 +762,7 @@ function renderPlan(){
       <div class="dquick" style="margin-top:6px"><button type="button" class="ghost" data-q="all">Her gün</button><button type="button" class="ghost" data-q="wd">Hafta içi</button><button type="button" class="ghost" data-q="we">Hafta sonu</button></div></div>
     <label>Ne kadar süre?<input id="pMins" value="${esc(plan.mins)}" placeholder="Örn. 30 dk ya da 2 saat (boş bırakabilirsiniz)"></label>
     <div class="durq">${[['15 dk',15],['30 dk',30],['45 dk',45],['1 saat',60],['2 saat',120]].map(x=>`<button type="button" class="ghost" data-m="${x[0]}">${x[0]}</button>`).join('')}</div>
-    ${people()[0]==='_'?'':`<label>Kim yapacak?<select id="pWho">${whoOpts(plan.who||'')}</select></label>`}
+
     ${n>1?`<label>Haftada kaç gün yapınca hedef tutmuş sayılsın?<select id="pTarget">${Array.from({length:n},(_,i)=>`<option value="${i+1}"${i+1===tg?' selected':''}>${i+1===n?n+' günün hepsi':(i+1)+' gün'}</option>`).join('')}</select></label>`:''}
     <p class="note" style="margin:0">${n?`Her hafta ${plan.days.map(d=>DS[d]).join(', ')} günleri programınıza kendiliğinden gelir.`:'En az bir gün seçin.'}</p>
     ${plan.editId?'<div class="acts"><button type="button" class="ghost" id="pDel">Rutini sil</button></div>':''}
@@ -784,7 +789,7 @@ day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Paz
     const r=await sampleFn.json(prompt,{signal:aiCtl.signal,cache:false});
     const rows=(Array.isArray(r?.tasks)?r.tasks:[]).map(t=>({day:Math.min(6,Math.max(0,Math.round(Number(t.day)||0))),name:String(t.name||'').slice(0,80),mins:Math.max(0,Math.round(Number(t.mins)||0))})).filter(t=>t.name).slice(0,21);
     if(!rows.length)throw {code:'invalid_json'};
-    aiMsg('');showPlan({wish,who:isP(scope)?scope:'',name:rows[0].name,mins:rows[0].mins?dur(rows[0].mins):'',days:[...new Set(rows.map(x=>x.day))].sort(),target:String(Math.max(1,Math.round(Number(r.target)||rows.length))),note:String(r.note||'').slice(0,400)});
+    aiMsg('');showPlan({wish,who:ME()||'',name:rows[0].name,mins:rows[0].mins?dur(rows[0].mins):'',days:[...new Set(rows.map(x=>x.day))].sort(),target:String(Math.max(1,Math.round(Number(r.target)||rows.length))),note:String(r.note||'').slice(0,400)});
   }catch(e){
     const c=e&&e.code;
     if(c==='cancelled')aiMsg('');
@@ -797,7 +802,7 @@ day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Paz
 $('aiGo').addEventListener('click',suggest);
 $('aiStop').addEventListener('click',()=>aiCtl&&aiCtl.abort());
 $('wish').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();suggest()}});
-$('manual').addEventListener('click',()=>{if(!db){aiMsg('Önce bir gruba katılın.',true);return}showPlan({who:isP(scope)?scope:'',name:sampleFn?'':$('wish').value.trim(),mins:'',days:[],target:'',note:''});setTimeout(()=>$('pName')&&$('pName').focus(),50)});
+$('manual').addEventListener('click',()=>{if(!db){aiMsg('Önce bir gruba katılın.',true);return}showPlan({who:ME()||'',name:sampleFn?'':$('wish').value.trim(),mins:'',days:[],target:'',note:''});setTimeout(()=>$('pName')&&$('pName').focus(),50)});
 $('wgList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a="gedit"]');if(!b)return;
   const g=weekly.find(x=>x.id===b.closest('li').dataset.gid);if(!g)return;
@@ -1076,20 +1081,24 @@ function renderGoals(){
     return;
   }
   if(!goals.length){$('list').innerHTML=`<li class="empty"><b>Henüz büyük hedef yok</b>Uzun vadeli hedeflerinizi “+ Yeni hedef” ile ekleyin. Örneğin: yılda 24 kitap, 75 kilo, tatil için 50.000 ₺ birikim.</li>`;return}
-  $('list').innerHTML=shown.map(g=>{
+  const card=g=>{
     const p=pct(g),u=g.unit?' '+esc(g.unit):'',dl=daysLeft(g.due);
     const left=Math.abs((Number(g.target)||0)-curOf(g));const fw=isPer(g)?FREQ.find(f=>f[0]===g.freq):null;const setT=MT.find(x=>x.k===mtOf(g))?.set;
     let when='';if(dl!==null)when=p===100?'':dl>0?`${dl} gün kaldı`:dl===0?'Son gün bugün':`${-dl} gün geçti`;
     const h=(g.hist||[]).slice(-1)[0];
     return `<li class="g${p===100?' done':''}" data-id="${esc(g.id)}">
-      <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${people().length<2?'':isP(g.who)?`<span class="gw me">${ME()&&g.who===ME()?'Benim':esc(names[g.who]||'')}</span>`:'<span class="gw sh">👥 Birlikte</span>'}${isPer(g)?`<span class="gw">${esc(FREQ.find(f=>f[0]===g.freq)[3])}</span>`:''}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
+      <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${isPer(g)?`<span class="gw">${esc(FREQ.find(f=>f[0]===g.freq)[3])}</span>`:''}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
       ${contribBar(g,p)}
       ${Array.isArray(g.days)&&g.days.length?`<div class="dchips gdays">${g.days.map(d=>{const dt=ymd(new Date(monday(0).getTime()+d*864e5)),on=!!(g.ticks&&g.ticks[dt]);return `<button type="button" data-a="gtick" data-dt="${dt}" class="${on?'on':''}" aria-pressed="${on}"${canWrite?'':' disabled'}>${on?'✓':DS[d]}</button>`}).join('')}</div>`:''}
       <div class="meta"><span>${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
       ${h?`<div class="hist">Son güncelleme: ${esc(h.d)} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
       ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
         :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button></div>`):''}
-    </li>`}).join('');
+    </li>`};
+  const solo=!ME()&&people().length<2,mine=solo?shown:shown.filter(g=>isP(g.who)),sh=solo?[]:shown.filter(g=>!isP(g.who));
+  const grp=people().length>1;
+  $('list').innerHTML=(solo?'':`<li class="gsec"><h2>Hedeflerim</h2><span>Yalnızca siz görürsünüz</span></li>`)+(mine.length?mine.map(card).join(''):solo?'':`<li class="gnone">Henüz kişisel hedefiniz yok. “+” ile ekleyin.</li>`)
+    +(solo?'':`<li class="gsec"><h2>👥 Ortak Hedefler</h2><span>${grp?'Grubunuzla birlikte':'Birlikte yürüttüğünüz hedefler'}</span></li>`+(sh.length?sh.map(card).join(''):`<li class="gnone">${grp?'Bir hedefi birlikte yürütmek için hedef eklerken “Ortak hedef”i seçin.':'Ortak hedef için önce birini davet edin: Ayarlar › Davet kodu. Kodu paylaştığınız kişi uygulamayı açınca “Davet kodum var”a yazar.'}</li>`));
   if(openAdd){const q=$('qIn');if(q)q.focus()}
 }
 let fMt='para',fFreq='toplam';
@@ -1119,7 +1128,7 @@ function openForm(g){
   $('fName').value=g?g.name:'';$('fCat').value=g?(g.cat||'diger'):'diger';
   fMt=g?mtOf(g):'para';fFreq=g&&g.freq?g.freq:'toplam';$('fCur').value=g?nf.format(curOf(g)):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
   fDays=g&&Array.isArray(g.days)?[...g.days]:[];$('fUnit').value=g&&mtOf(g)==='ozel'?(g.unit||''):'';$('fDue').value=g?(g.due||''):'';renderMt();
-  $('fWho').innerHTML=whoOpts(g?g.who||'':(isP(scope)?scope:scope===''?'':(ME()||'')));$('fWhoL').hidden=people()[0]==='_';
+  {const me=ME()||'',cur=g?(g.who||''):me;$('fWho').innerHTML=`<option value="${me}"${isP(cur)?' selected':''}>🔒 Sadece ben</option><option value=""${!isP(cur)?' selected':''}>👥 Ortak hedef (grubumla)</option>`;$('fWhoL').hidden=!ME();$('fWhoN').hidden=people().length>1}
   $('dlg').showModal();
 }
 $('form').addEventListener('submit',async e=>{
@@ -1154,7 +1163,7 @@ async function addProgress(id){
 
 /* ---------- Ortak ---------- */
 function renderSeg(){
-  const ps=people();const show=ps[0]!=='_'&&tab!=='rapor';$('whoSeg').hidden=!show;if(!show){if(scope!=='all'&&ps[0]==='_')scope='all';return}
+  const ps=people();$('whoSeg').hidden=true;scope='all';return;
   if(isP(scope)&&(!ps.includes(scope)||(ME()&&scope!==ME())))scope='all';
   const opts=[['all','Hepsi',''],...ps.filter(p=>!ME()||p===ME()).map(p=>[p,ME()?'Benim':names[p],p]),['','Birlikte','o']];
   $('whoSeg').innerHTML=opts.map(o=>`<button type="button" data-s="${o[0]}" class="${o[2]}${scope===o[0]?' on':''}">${o[0]==='all'?'':o[0]===''?'👥 ':isP(o[0])&&look['e'+o[0]]?esc(look['e'+o[0]])+' ':'<span class="dot2"></span>'}${esc(o[1])}</button>`).join('');
@@ -1213,7 +1222,7 @@ $('tUndo').addEventListener('click',async()=>{const u=undo;$('toast').hidden=tru
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target.matches('[data-close]'))d.close()});
 $('newBtn').addEventListener('click',()=>{if(!db){status('Önce bir gruba katılın.',true);return}tab==='program'?openTask(null):tab==='kitap'?openBookForm(null):openForm(null)});
 const icLive=()=>{};
-$('tName').addEventListener('input',()=>icLive('tIcon','tName'));
+
 
 $('gUpd').addEventListener('click',async()=>{const b=$('gUpd');b.disabled=true;b.textContent='Denetleniyor…';
   try{if(swReg){await swReg.update();if(swReg.installing||swReg.waiting){b.textContent='Yükleniyor…';setTimeout(()=>location.reload(),1500);return}}}catch(e){}
@@ -1298,7 +1307,8 @@ const getOnce=ref=>new Promise(r=>{const u=ref.onSnapshot(s=>{setTimeout(()=>u&&
 function onboarding(){
   return new Promise(resolve=>{
     $('onb').hidden=false;
-    if(!AppStore.cloud){$('onbJoin').hidden=true;$('onbNewTxt').textContent='Bu sürüm verileri yalnızca bu telefonda saklar.'}
+    $('onbJoinOpen').onclick=()=>{$('onbJoin').hidden=false;$('onbJoinOpen').hidden=true;$('oCode').focus()};
+    if(!AppStore.cloud){$('onbJoin').hidden=true;$('onbJoinOpen').hidden=true;$('onbNewTxt').textContent='Bu sürüm verileri yalnızca bu telefonda saklar.'}
     const done=async(name,slot)=>{
       const pref=AppStore.db.collection('settings').doc('people');
       const snap=await getOnce(pref);const cur=snap.exists?snap.data():{a:'',b:''};
@@ -1312,14 +1322,14 @@ function onboarding(){
       $('oCreate').disabled=true;onbErr('');
       try{await AppStore.createGroup();
         const code=AppStore.cloud&&AppStore.group&&AppStore.group.code;
-        if(!code){await done(name,'a');return}
+        await done(name,'a');return;
         $('onbNew').hidden=$('onbJoin').hidden=true;$('onbCode').hidden=false;
         $('oCodeShow').textContent=code.replace(/(.{4})(.+)/,'$1 $2');
-        $('oShare').onclick=async()=>{const text='Rutinlerim uygulamasında grubuma katıl. Grup kodu: '+code+'\n'+location.origin+location.pathname;
+        $('oShare').onclick=async()=>{const text='Rutinlerim uygulamasında ortak hedeflerime katıl. Davet kodu: '+code+'\n'+location.origin+location.pathname;
           try{if(navigator.share){await navigator.share({title:'Rutinlerim',text});return}}catch(err){if(err&&err.name==='AbortError')return}
           try{await navigator.clipboard.writeText(text);toast('Kod ve davet yazısı kopyalandı')}catch(err){toast('Kod: '+code)}};
         $('oGo').onclick=()=>done(name,'a');}
-      catch(e){console.error(e);onbErr('Grup kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
+      catch(e){console.error(e);onbErr('Başlatılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
       finally{$('oCreate').disabled=false}
     };
     if(!AppStore.cloud||!(window.APP_CONFIG||{}).emailLogin){$('onbMail').hidden=true;$('onbMailOpen').hidden=true}
@@ -1340,7 +1350,7 @@ function onboarding(){
     };
     $('oJoin').onclick=async()=>{
       const code=$('oCode').value.trim(),name=$('oName2').value.trim();
-      if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Grup kodunu eksiksiz yazın.');return}
+      if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Davet kodunu eksiksiz yazın.');return}
       if(!name){$('oName2').focus();return}
       $('oJoin').disabled=true;onbErr('');
       try{await AppStore.joinGroup(code);await done(name,AppStore.me||'b')}
@@ -1354,7 +1364,7 @@ $('gearBtn').addEventListener('click',()=>{
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
   $('gCode').hidden=!(g&&g.code);$('gCopy').hidden=!(g&&g.code);
-  $('gTxt').textContent=g&&g.code?'Davet ettiğiniz kişi uygulamayı açıp “Grup kodum var” bölümüne bu kodu yazınca aynı gruba katılır.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
+  $('gTxt').textContent=g&&g.code?'Ortak hedef yürütmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açıp “Davet kodum var”a yazınca ortak hedefleriniz ikinizde de görünür. Rutinleriniz ve kişisel hedefleriniz gizli kalır.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
   renderNotif();renderMembers();renderAcc();
   $('dlgG').showModal();
 });
