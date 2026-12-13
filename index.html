@@ -230,6 +230,19 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .plan h3{margin:0;font-size:18px;font-weight:900}
 .chks .oth{align-self:center;font-size:13px;font-weight:800;color:var(--mute);background:var(--track);border-radius:99px;padding:3px 8px}
 .gdays{grid-template-columns:repeat(7,minmax(0,44px));margin:8px 0 2px}
+.tlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tlist li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--track)}
+.tlist .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card);color:var(--band);flex:none}
+.tlist .ti svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tlist .tt{flex:1;min-width:0}.tlist .tt b{display:block}.tlist .tt small{color:var(--mute);font-size:13px;line-height:1.3;display:block}
+.tlist .lock{font-size:12px;font-weight:800;color:var(--mute)}
+.sw{position:relative;width:52px;height:32px;flex:none}.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;min-height:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s;pointer-events:none}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw input:checked+i{background:var(--band)}.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:3px solid var(--sun);outline-offset:2px}
+.tprev{display:flex;justify-content:space-around;gap:4px;padding:8px;border-radius:16px;border:2px dashed var(--line);font-size:11px;color:var(--mute);font-weight:800}
+.tprev span{display:grid;justify-items:center;gap:2px}.tprev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
@@ -290,9 +303,11 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       </div>
     </section>
     <section class="sbox">
-    <h2>Sekmeler</h2>
-    <p class="note" style="margin:0">Program, Rapor, Hedefler ve Ayarlar herkeste var. İsterseniz alttaki menüye yeni bölümler ekleyin; bu ayar sadece sizin telefonunuzu etkiler.</p>
-    <label class="tgl"><input type="checkbox" id="tabKitap"> Kitaplar (okuduğunuz kitaplar ve notlar)</label>
+    <h2>Alt menü</h2>
+    <p class="note" style="margin:0">Ekranın altındaki menüde hangi bölümler olsun? Ana bölümler herkeste açık; ek bölümleri isterseniz açın. Bu ayar yalnızca sizin telefonunuzu etkiler.</p>
+    <ul class="tlist" id="tList"></ul>
+    <small style="color:var(--mute);font-weight:800;margin-bottom:-4px">Menünüz böyle görünecek:</small>
+    <div class="tprev" id="tPrev" aria-hidden="true"></div>
     </section>
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
@@ -1079,14 +1094,21 @@ $('gUpd').addEventListener('click',async()=>{const b=$('gUpd');b.disabled=true;b
 /* ---------- Sekmeler (kişiye göre) ---------- */
 const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JSON.parse(v)}catch(e){}
   return{hedef:goals.length>0,kitap:books.length>0}};
+const TINFO={program:'Haftalık rutinleriniz ve bugünün görevleri',rapor:'Günlük ve haftalık ilerleme raporu',hedef:'Kitap, kilo, birikim gibi büyük hedefler',kitap:'Okuduğunuz kitaplar, sayfa takibi ve notlar'};
+function renderTabList(pf){
+  const bt=[...$('tabs').children].filter(x=>x.dataset.t);
+  $('tList').innerHTML=bt.map(x=>{const t=x.dataset.t,opt=t==='kitap',svg=x.querySelector('svg').outerHTML,nm=x.textContent.trim();
+    return `<li><span class="ti">${svg}</span><span class="tt"><b>${esc(nm)}</b><small>${esc(TINFO[t]||'')}</small></span>${opt?`<label class="sw"><input type="checkbox" id="tab_${t}" data-tab="${t}"${pf[t]?' checked':''} aria-label="${esc(nm)} bölümünü göster"><i></i></label>`:'<span class="lock">Her zaman açık</span>'}</li>`}).join('');
+  $('tPrev').innerHTML=[...$('tabs').children].filter(x=>!x.hidden).map(x=>`<span>${x.querySelector('svg').outerHTML}${esc(x.textContent.trim())}</span>`).join('');
+}
 function applyTabs(){
   const pf=tabPref();let n=0;
   for(const x of $('tabs').children){const t=x.dataset.t;const show=!t||t==='program'||t==='rapor'||t==='hedef'||!!pf[t];x.hidden=!show;if(show)n++}
   $('tabs').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
-  $('tabKitap').checked=!!pf.kitap;
+  renderTabList(pf);
   if(tab==='kitap'&&!pf.kitap){tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');render()}
 }
-$('tabKitap').addEventListener('change',()=>{localStorage.setItem('rutin.tabs',JSON.stringify({kitap:$('tabKitap').checked}));applyTabs()});
+$('tList').addEventListener('change',e=>{const c=e.target.closest('input[data-tab]');if(!c)return;const pf=tabPref();pf[c.dataset.tab]=c.checked;localStorage.setItem('rutin.tabs',JSON.stringify(pf));applyTabs();toast(c.checked?'Alt menüye eklendi':'Alt menüden kaldırıldı')});
 applyTabs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;openAdd=null;for(const x of $('tabs').children)x.classList.toggle('on',x===b);render()});
 $('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;scope=b.dataset.s;openAdd=null;plan=null;renderPlan();render()});
