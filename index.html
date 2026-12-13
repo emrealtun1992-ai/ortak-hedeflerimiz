@@ -302,6 +302,7 @@ body.planning #newBtn{display:none!important}
         <label>E-posta<input id="accMail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></label>
         <label>Şifre (en az 8 karakter)<input id="accPass" type="password" autocomplete="new-password" minlength="8"></label>
         <div class="btns" style="justify-content:flex-start"><button type="button" class="pri" id="accGo">Hesabımı koru</button></div>
+        <p class="note" id="accMsg" role="status" hidden style="margin:0;padding:10px 12px;border-radius:12px;font-weight:700"></p>
       </div></section>
     <section class="sbox">
     <h2>Grup kodu</h2>
@@ -1098,7 +1099,7 @@ function render(){
   if(tab==='program'){$('filters').hidden=true;renderProgram()}else renderGoals();
 }
 function status(t,warn){$('status').textContent=t;$('status').className='note'+(warn?' warn':'')}
-function toast(msg,u){undo=u||null;$('tMsg').textContent=msg;$('tUndo').hidden=!u;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,6000)}
+function toast(msg,u){{const d=[...document.querySelectorAll('dialog[open]')].pop(),t=$('toast');if(d&&t.parentNode!==d)d.appendChild(t);else if(!d&&t.parentNode!==document.body)document.body.appendChild(t)}undo=u||null;$('tMsg').textContent=msg;$('tUndo').hidden=!u;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,6000)}
 function failed(e){
   if(e&&e.code==='invalid_argument'){canWrite=false;render();status('Bu kayıt bulunamadı, sayfa yenileniyor.',true)}
   else if(e&&e.code==='quota_exceeded')status('Kayıt alanı doldu. Bazı eski kayıtları silin.',true);
@@ -1130,12 +1131,15 @@ async function renderAcc(){
   $('accForm').hidden=false;
   $('accTxt').textContent=a&&a.pending?'E-postanıza bir onay bağlantısı gönderildi; bağlantıya tıklayınca hesabınız korunur.':'Hesabınız şu an yalnızca bu telefonda. Telefon değişir ya da uygulama silinirse verilerinize geri dönemezsiniz. E-posta ve şifre ekleyin; verileriniz ve grubunuz aynen kalır. Şifrenizi bir yere not edin.';
 }
+const accMsg=(t,ok)=>{const x=$('accMsg');x.hidden=!t;x.textContent=t||'';x.style.background=ok?'color-mix(in srgb,var(--done) 18%,transparent)':'color-mix(in srgb,var(--band) 15%,transparent)';x.style.color=ok?'var(--ink)':'var(--band)'};
 $('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').value.trim(),pw=$('accPass').value;
-  if(!mailOk(m)){$('accMail').focus();toast('Geçerli bir e-posta yazın');return}
-  if(pw.length<8){$('accPass').focus();toast('Şifre en az 8 karakter olmalı');return}
-  b.disabled=true;
-  try{const r=await AppStore.linkEmail(m,pw);toast(r.done?'Hesabınız korunuyor':'Onay bağlantısı e-postanıza gönderildi');$('accPass').value='';renderAcc()}
-  catch(e){console.error(e);toast(authErr(e))}finally{b.disabled=false}});
+  if(!mailOk(m)){$('accMail').focus();accMsg('Lütfen geçerli bir e-posta yazın (örn. ad@gmail.com).');return}
+  if(pw.length<8){$('accPass').focus();accMsg('Şifre en az 8 karakter olmalı.');return}
+  b.disabled=true;b.textContent='Kaydediliyor…';accMsg('');
+  try{const r=await AppStore.linkEmail(m,pw);$('accPass').value='';
+    if(r.done){toast('Hesabınız korunuyor');await renderAcc();accMsg('✅ Tamam! Hesabınız '+m+' ile korunuyor.',true)}
+    else{accMsg('📧 '+m+' adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıklayınca hesabınız korunur (gereksiz klasörüne de bakın).',true)}}
+  catch(e){console.error(e);accMsg(authErr(e))}finally{b.disabled=false;b.textContent='Hesabımı koru'}});
 /* ---------- Sekmeler (kişiye göre) ---------- */
 const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JSON.parse(v)}catch(e){}
   return{hedef:goals.length>0,kitap:books.length>0}};
