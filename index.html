@@ -1247,7 +1247,10 @@ function renderWDays(){const v=Number($('nWDay').value);$('nWDays').innerHTML=DS
 $('nWDays').addEventListener('click',e=>{const b=e.target.closest('button[data-wd]');if(!b)return;$('nWDay').value=b.dataset.wd;renderWDays()});
 $('nWeekly').addEventListener('change',()=>{$('nWeekRow').hidden=!$('nWeekly').checked});
 $('nDaily').addEventListener('change',()=>{$('nDailyBody').hidden=!$('nDaily').checked});
-$('nTest').addEventListener('click',async()=>{try{const r=await navigator.serviceWorker.ready;await r.showNotification('Ortak hedeflerimiz',{body:'Deneme bildirimi: bildirimler bu telefonda çalışıyor.',icon:'icons/icon-192.png',tag:'deneme'});toast('Deneme bildirimi gönderildi')}catch(e){toast('Deneme bildirimi gösterilemedi')}});
+$('nTest').addEventListener('click',async()=>{const b=$('nTest');b.disabled=true;
+  try{const r=await AppStore.testPush();if(r&&r.sent>0){toast('Deneme bildirimi sunucudan gönderildi, birkaç saniye içinde gelir');return}throw new Error('sent0')}
+  catch(e){try{const r=await navigator.serviceWorker.ready;await r.showNotification('Ortak hedeflerimiz',{body:'Deneme bildirimi: bu telefon bildirim gösterebiliyor.',icon:'icons/icon-192.png',tag:'deneme'});toast('Sunucuya ulaşılamadı; telefonda yerel deneme bildirimi gösterildi')}catch(x){toast('Deneme bildirimi gönderilemedi')}}
+  finally{b.disabled=false}});
 $('nOn').addEventListener('click',async()=>{
   const b=$('nOn');b.disabled=true;
   try{

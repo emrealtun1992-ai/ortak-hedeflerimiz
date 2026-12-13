@@ -158,6 +158,7 @@
       if (error && /minute/.test(error.message || '')) { delete row.minute; ({ error } = await sb.from('push_subs').upsert(row)); }
       if (error) throw error;
     },
+    async testPush() { if (!cloud) return null; await ensureAuth(); const { data: r, error } = await sb.functions.invoke('send-reports', { body: { test: true } }); if (error) throw error; return r; },
     async removeSub(endpoint) { if (!cloud) return; await ensureAuth(); await sb.from('push_subs').delete().eq('endpoint', endpoint); },
   };
 })();
