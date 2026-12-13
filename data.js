@@ -175,6 +175,7 @@
       group = { id: row.id, code: row.code }; LS.set('rutin.group', group); me = row.slot || null; if (me) LS.set('rutin.me.' + group.id, me);
       removed = false; listen(); await fetchAll(); return group;
     },
+    async logout() { try { if (channel) sb.removeChannel(channel); } catch (e) {} try { await sb.auth.signOut(); } catch (e) {} LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {}; me = null; },
     async isAdmin() { if (!cloud || !sb) return false; const { data: r, error } = await sb.rpc('is_admin'); return !error && !!r; },
     async adminUsers() { const { data: r, error } = await sb.rpc('admin_users'); if (error) throw error; return r || []; },
     async removeSub(endpoint) { if (!cloud) return; await ensureAuth(); await sb.from('push_subs').delete().eq('endpoint', endpoint); },

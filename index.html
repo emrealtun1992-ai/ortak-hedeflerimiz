@@ -363,8 +363,10 @@ body.planning #newBtn{display:none!important}
 <dialog id="dlgG" class="sheet">
   <form method="dialog" id="formG" novalidate>
     <div class="shead"><h2>Ayarlar</h2><button type="submit" class="pri" autofocus>Kapat</button></div>
-    <section class="sbox"><h2>Profiliniz</h2><p class="note" style="margin:0">Adınızı, simgenizi ve renginizi değiştirin.</p>
-    <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">Profili düzenle</button></div></section>
+    <section class="sbox"><h2>Profiliniz</h2>
+    <label>Adınız<input id="gMe" maxlength="20" placeholder="Örn. Emre" autocomplete="given-name"></label>
+    <div class="row"><label>Simge<span id="gEW"></span></label><label>Renk<span id="gCW"></span></label></div>
+    <div class="btns" style="justify-content:flex-start;align-items:center"><button type="button" class="pri" id="gMeSave">Kaydet</button><span class="note" id="gMeMsg" role="status" style="margin:0;font-weight:800"></span></div></section>
     <section class="sbox" id="accSec" hidden><h2>Rutinlerimi başka cihaza taşı</h2>
       <p class="note" id="accTxt" style="margin:0"></p>
       <div id="accForm" style="display:grid;gap:10px">
@@ -404,7 +406,8 @@ body.planning #newBtn{display:none!important}
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
     <button type="button" id="admBtn" hidden>👥 Kullanıcılar (yalnızca siz görürsünüz)</button>
-    <div class="btns" style="justify-content:flex-start"><button type="button" class="ghost" id="gLeave" hidden>Ortak hedeflerden ayrıl</button></div></section>
+    <div class="btns" style="justify-content:flex-start"><button type="button" class="ghost" id="gLeave" hidden>Ortak hedeflerden ayrıl</button></div>
+    <div id="outW" hidden><button type="button" class="ghost" id="gOut">Çıkış yap</button><p class="note" id="outMsg" style="margin:6px 0 0" hidden></p></div></section>
   </form>
 </dialog>
 
@@ -1377,7 +1380,14 @@ $('admBtn').addEventListener('click',async()=>{$('admBody').innerHTML='<p class=
     <ul class="adm">${r.map(x=>`<li><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-postasız (bu cihaza bağlı)'}</small><small>${x.routines} rutin · ${x.goals} hedef${x.group_size>1?' · '+x.group_size+' kişilik grup':''}</small></div><span class="when">${esc(agoTxt(x.last_seen))}<small>katıldı ${esc(new Date(x.created_at).toLocaleDateString('tr-TR'))}</small></span></li>`).join('')}</ul>
     <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada gösterilmez; yalnızca sayıları görünür.</p>`}
   catch(e){console.error(e);$('admBody').innerHTML='<p class="note warn">Liste alınamadı. İnternet bağlantınızı kontrol edin.</p>'}});
-$('gearBtn').addEventListener('click',()=>{AppStore.isAdmin().then(a=>{$('admBtn').hidden=!a}).catch(()=>{});
+let outArm=false;
+$('gOut').addEventListener('click',async()=>{const acc=await AppStore.account().catch(()=>null),hasMail=!!(acc&&acc.email);
+  if(!outArm){outArm=true;$('outMsg').hidden=false;
+    $('outMsg').innerHTML=hasMail?`Çıkış yapınca bu cihazda rutinleriniz görünmez. Tekrar görmek için <b>${esc(acc.email)}</b> ve şifrenizle girersiniz. Emin misiniz? Tekrar “Çıkış yap”a basın.`:'<b>Dikkat:</b> Hesabınıza e-posta eklemediniz. Şimdi çıkarsanız bu rutinlere bir daha ulaşamazsınız. Önce yukarıdaki “Rutinlerimi başka cihaza taşı” bölümünden e-posta ve şifre belirleyin. Yine de çıkmak istiyorsanız tekrar basın.';
+    $('gOut').textContent=hasMail?'Evet, çıkış yap':'Yine de çıkış yap (rutinler kaybolur)';
+    setTimeout(()=>{outArm=false;$('gOut').textContent='Çıkış yap';$('outMsg').hidden=true},9000);return}
+  $('gOut').disabled=true;try{await AppStore.logout()}catch(e){console.error(e)}location.reload()});
+$('gearBtn').addEventListener('click',()=>{fillProfile();$('outW').hidden=!AppStore.cloud;AppStore.isAdmin().then(a=>{$('admBtn').hidden=!a}).catch(()=>{});
   try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage('version')}catch(e){}
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
@@ -1408,7 +1418,12 @@ $('mList').addEventListener('click',async e=>{
   catch(err){console.error(err);$('mNote').textContent='Çıkarılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';b.disabled=false}
 });
 $('gNew').addEventListener('click',async()=>{try{const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');toast('Yeni grup kodu oluşturuldu; eski kod artık çalışmaz')}catch(e){toast('Kod yenilenemedi')}});
-$('gNames').addEventListener('click',()=>{$('dlgG').close();tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');peopleEdit=true;renderPeople();render();scrollTo(0,0);$('nA')?.focus()});
+function fillProfile(){const m=ME()||'a';$('gMe').value=names[m]||'';$('gEW').innerHTML=emoSel('gE',look['e'+m]);$('gCW').innerHTML=colSel('gC',look['c'+m]);$('gMeMsg').textContent=''}
+$('gMeSave').addEventListener('click',async()=>{const m=ME()||'a',n=$('gMe').value.trim();if(!n){$('gMe').focus();$('gMeMsg').textContent='Adınızı yazın.';return}
+  if(!sCol){$('gMeMsg').textContent='Önce uygulamayı başlatın.';return}
+  const b=$('gMeSave');b.disabled=true;$('gMeMsg').textContent='Kaydediliyor…';
+  try{await sCol.doc('people').set({...names,...look,[m]:n,['e'+m]:$('gE').value,['c'+m]:$('gC').value});$('gMeMsg').textContent='✓ Kaydedildi';toast('Profiliniz kaydedildi')}
+  catch(err){console.error(err);$('gMeMsg').textContent='Kaydedilemedi, internet bağlantınızı kontrol edin.'}finally{b.disabled=false}});
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
 let leaveArm=false;
 $('gLeave').addEventListener('click',async()=>{
