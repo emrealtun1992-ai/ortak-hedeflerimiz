@@ -426,6 +426,11 @@ body.planning #newBtn{display:none!important}
     <label>Adınız<input id="gMe" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <label>Simge<span id="gEW"></span></label><span id="gCW" hidden></span>
     <div class="btns" style="justify-content:flex-start;align-items:center"><button type="button" class="pri" id="gMeSave">Kaydet</button><span class="note" id="gMeMsg" role="status" style="margin:0;font-weight:800"></span></div></section>
+    <section class="sbox"><h2>Görünüm</h2>
+    <p class="note" style="margin:0">Yalnızca bu telefonu etkiler. “Otomatik”, telefonunuz gece moduna geçince koyu görünür.</p>
+    <div class="thseg" id="thMode" role="group" aria-label="Açık ya da koyu"><button type="button" data-th="light">☀️ Açık</button><button type="button" data-th="dark">🌙 Koyu</button><button type="button" data-th="auto">📱 Otomatik</button></div>
+    <div class="swatches" id="thAcc" role="group" aria-label="Renk"></div>
+    </section>
     <section class="sbox" id="accSec" hidden><h2>Rutinlerimi başka cihaza taşı</h2>
       <p class="note" id="accTxt" style="margin:0"></p>
       <div id="accForm" style="display:grid;gap:10px">
@@ -464,11 +469,6 @@ body.planning #newBtn{display:none!important}
         <p class="note" id="nState" style="margin:0"></p>
         <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
       </div>
-    </section>
-    <section class="sbox"><h2>Görünüm</h2>
-    <p class="note" style="margin:0">Yalnızca bu telefonu etkiler. “Otomatik”, telefonunuz gece moduna geçince koyu görünür.</p>
-    <div class="thseg" id="thMode" role="group" aria-label="Açık ya da koyu"><button type="button" data-th="light">☀️ Açık</button><button type="button" data-th="dark">🌙 Koyu</button><button type="button" data-th="auto">📱 Otomatik</button></div>
-    <div class="swatches" id="thAcc" role="group" aria-label="Renk"></div>
     </section>
     <section class="sbox">
     <h2>Alt menü</h2>
