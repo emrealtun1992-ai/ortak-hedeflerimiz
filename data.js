@@ -152,8 +152,9 @@
     async getSub(endpoint) { if (!cloud || !group) return null; const { data: r } = await sb.from('push_subs').select('*').eq('endpoint', endpoint).maybeSingle(); return r || null; },
     async saveSub(sub, prefs) {
       await ensureAuth();
-      const row = { endpoint: sub.endpoint, group_id: group.id, sub, person: prefs.person || '', hour: prefs.hour, minute: prefs.minute || 0, daily: !!prefs.daily, weekly: !!prefs.weekly, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul' };
+      const row = { endpoint: sub.endpoint, group_id: group.id, sub, person: prefs.person || '', hour: prefs.hour, minute: prefs.minute || 0, week_day: prefs.week_day ?? 6, week_hour: prefs.week_hour ?? 21, week_minute: prefs.week_minute || 0, daily: !!prefs.daily, weekly: !!prefs.weekly, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul' };
       let { error } = await sb.from('push_subs').upsert(row);
+      if (error && /minute|week_/.test(error.message || '')) { delete row.week_day; delete row.week_hour; delete row.week_minute; ({ error } = await sb.from('push_subs').upsert(row)); }
       if (error && /minute/.test(error.message || '')) { delete row.minute; ({ error } = await sb.from('push_subs').upsert(row)); }
       if (error) throw error;
     },

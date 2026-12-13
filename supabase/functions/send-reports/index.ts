@@ -30,6 +30,7 @@ function local(tz: string) {
   return { ymd, hour: Number(p.hour), minute: Number(p.minute), dayIdx: wd, weekKey: d.toISOString().slice(0, 10) };
 }
 
+const prevWeek = (k: string) => { const d = new Date(k + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
 type Task = { name: string; day: number; mins?: number; who?: string; goal?: string; done?: Record<string, unknown> };
 const dur = (m: number) => { m = Math.round(m || 0); if (!m) return "0 dk"; const h = Math.floor(m / 60), r = m % 60; return h ? `${h} saat${r ? " " + r + " dk" : ""}` : `${r} dk`; };
 
@@ -55,7 +56,7 @@ function build(items: { col: string; id: string; data: any }[], person: string, 
       const dn = mine.filter((t) => slots(t).filter((q) => who.includes(q)).every((q) => doneBy(t, q))).length; return dn >= target; }).filter((x) => x !== null);
     const ok = gs.filter(Boolean).length;
     return { title: `Haftalık rapor${name ? " · " + name : ""}: %${W.p}`,
-      body: `${W.dn}/${W.tot} görev, ${dur(W.m)}.${gs.length ? ` Hedefler: ${ok}/${gs.length} yakalandı.` : ""} ${W.p >= 80 ? "Harika bir hafta!" : W.p >= 50 ? "İyi gidiyorsunuz, yeni haftada biraz daha!" : "Yeni hafta yeni başlangıç."}` };
+      body: `${W.dn}/${W.tot} görev, ${dur(W.m)}.${gs.length ? ` Hedefler: ${ok}/${gs.length} yakalandı.` : ""} ${W.p >= 80 ? "Harika gidiyor!" : W.p >= 50 ? "İyi gidiyorsunuz, biraz daha!" : "Toparlamak için hâlâ vakit var."}` };
   }
   const D = stat(tasks.filter((t) => Number(t.day) === L.dayIdx));
   if (!D.tot) return null;
@@ -73,18 +74,24 @@ Deno.serve(async (req) => {
   for (const s of subs || []) {
     const L = local(s.tz || "Europe/Istanbul");
     // Saati geldiyse (en fazla 60 dk gecikmeyle) ve bugün gönderilmediyse
-    const late = (L.hour * 60 + L.minute) - (Number(s.hour) * 60 + (Number(s.minute) || 0));
-    if (late < 0 || late >= 60 || s.last_sent === L.ymd) continue;
+    const now = L.hour * 60 + L.minute;
+    const lateD = now - (Number(s.hour) * 60 + (Number(s.minute) || 0));
+    const dueD = s.daily && lateD >= 0 && lateD < 60 && s.last_sent !== L.ymd;
+    const wd = s.week_day ?? 6, wh = s.week_hour ?? s.hour, wm = s.week_minute ?? (s.week_hour == null ? s.minute || 0 : 0);
+    const lateW = now - (Number(wh) * 60 + (Number(wm) || 0));
+    const dueW = s.weekly && L.dayIdx === Number(wd) && lateW >= 0 && lateW < 60 && s.last_week_sent !== L.ymd;
+    if (!dueD && !dueW) continue;
     if (!cache.has(s.group_id)) { const { data } = await sb.from("items").select("col,id,data").eq("group_id", s.group_id); cache.set(s.group_id, data || []); }
     const items = cache.get(s.group_id)!;
     const msgs = [];
-    if (s.daily) msgs.push(build(items, s.person, L, false));
-    if (s.weekly && L.dayIdx === 6) msgs.push(build(items, s.person, L, true));
+    if (dueD) msgs.push(build(items, s.person, L, false));
+    // Pazartesi seçildiyse biten haftanın raporu, diğer günlerde bu haftanın durumu
+    if (dueW) msgs.push(build(items, s.person, Number(wd) === 0 ? { ...L, weekKey: prevWeek(L.weekKey) } : L, true));
     for (const m of msgs.filter(Boolean)) {
       try { await webpush.sendNotification(s.sub, JSON.stringify({ ...m, url: "./#rapor" }), { TTL: 6 * 3600 }); sent++; }
       catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
     }
-    await sb.from("push_subs").update({ last_sent: L.ymd }).eq("endpoint", s.endpoint);
+    await sb.from("push_subs").update(dueW && dueD ? { last_sent: L.ymd, last_week_sent: L.ymd } : dueW ? { last_week_sent: L.ymd } : { last_sent: L.ymd }).eq("endpoint", s.endpoint);
   }
   return new Response(JSON.stringify({ ok: true, sent }), { headers: { "Content-Type": "application/json" } });
 });
