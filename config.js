@@ -3,5 +3,6 @@
    anahtardır; gizli değildir, verileri satır güvenliği kuralları korur. */
 window.APP_CONFIG = {
   supabaseUrl: "https://natcfiwmhtpmjqjcreng.supabase.co",
-  supabaseKey: "sb_publishable_mQLSAZWUBnz99CRpLKoy4w_PMuJUofS"
+  supabaseKey: "sb_publishable_mQLSAZWUBnz99CRpLKoy4w_PMuJUofS",
+  emailLogin: true
 };
