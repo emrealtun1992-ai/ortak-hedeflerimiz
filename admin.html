@@ -61,11 +61,24 @@ tr:last-child td{border-bottom:0}
 .login input{width:100%;margin-top:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px;font:inherit}
 .login button{width:100%;margin-top:16px;border:0;border-radius:14px;padding:13px;background:var(--band);color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .err{color:#e11d48;font-weight:700;font-size:14px;margin-top:10px}
+.del{border:0;background:color-mix(in srgb,#e11d48 10%,transparent);color:#e11d48;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
+.chip.tg{border-style:dashed}.chip.tg.on{border-style:solid}
+dialog{border:0;border-radius:22px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px;font-size:18px}dialog ul{margin:8px 0;padding-left:18px;font-size:14px}dialog li{margin:4px 0}
+.warn{background:color-mix(in srgb,#f59e0b 16%,transparent);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:8px 0}
+dialog input{width:100%;border:1px solid var(--line);background:var(--page);color:var(--ink);border-radius:12px;padding:10px;font:inherit;margin-top:6px}
+.dbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.dbtn button{border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer}
+.dbtn .no{background:var(--track);color:var(--ink)}.dbtn .yes{background:#e11d48;color:#fff}.dbtn .yes:disabled{opacity:.45}
 </style>
 </head>
 <body>
 <header><div class="in"><h1>Yönetim paneli<small id="sub">Rutinlerim</small></h1><button type="button" id="reload" hidden>↻ Yenile</button><button type="button" id="out" hidden>Panelden çık</button><a href="./">Uygulamaya dön</a></div></header>
 <main id="main"><p class="note">Yükleniyor…</p></main>
+<dialog id="dd"><h3 id="ddQ">Hesap silinsin mi?</h3><div id="ddBody"></div>
+<label id="ddTypeL" hidden style="font-size:14px;font-weight:700">Onaylamak için SİL yazın<input id="ddType" autocomplete="off" autocapitalize="characters"></label>
+<div class="err" id="ddErr"></div>
+<div class="dbtn"><button type="button" class="no" id="ddNo">Vazgeç</button><button type="button" class="yes" id="ddYes">Hesabı sil</button></div></dialog>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.120.0.js"></script>
 <script>
@@ -78,7 +91,7 @@ const dt=t=>t?new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short
 // Uygulamanın kendi oturumu (aynı tarayıcıda açıksa); yönetici değilse ayrı bir panel oturumu açılır, uygulamanınki değişmez.
 const appSb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const panelSb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'rutin-panel'}});
-let sb=null,data=null,filter='all',q='';
+let sb=null,data=null,filter='all',q='',hideEmpty=false;
 async function adminOn(c){try{const{data:s}=await c.auth.getSession();if(!s||!s.session)return false;const{data:r,error}=await c.rpc('is_admin');return !error&&!!r}catch(e){return false}}
 async function start(){
   if(await adminOn(panelSb))sb=panelSb;else if(await adminOn(appSb))sb=appSb;
@@ -135,22 +148,39 @@ function render(){
   <div class="card dist">${distRows.map(([l,n])=>`<div><span>${l}</span><s><u style="width:${n/dmax*100}%"></u></s><b>${n}</b></div>`).join('')}</div>
   <h2>Kullanıcılar</h2>
   <div class="tools"><input id="qs" type="search" placeholder="İsim ya da e-posta ara" value="${esc(q)}">
-    ${[['all','Hepsi'],['act','Bu hafta aktif'],['mail','E-postalı'],['nomail','E-postasız']].map(([k,l])=>`<button type="button" class="chip${filter===k?' on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+    ${[['all','Hepsi'],['act','Bu hafta aktif'],['mail','E-postalı'],['nomail','E-postasız']].map(([k,l])=>`<button type="button" class="chip${filter===k?' on':''}" data-f="${k}">${l}</button>`).join('')}<button type="button" class="chip tg${hideEmpty?' on':''}" id="hideE">${hideEmpty?'✓ ':''}Boş ve isimsiz hesapları gizle</button></div>
   <div class="card tbl" id="tbl"></div>
   <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada görünmez, yalnızca sayıları görünür. E-postalar gizlenmiş olarak gösterilir. "E-posta eklememiş" kişilerin rutinleri yalnızca kullandıkları telefonda durur; telefonu değiştirirlerse ulaşamazlar.</p>`;
   $('qs').oninput=e=>{q=e.target.value;table()};
+  $('hideE').onclick=()=>{hideEmpty=!hideEmpty;$('hideE').classList.toggle('on',hideEmpty);$('hideE').textContent=(hideEmpty?'✓ ':'')+'Boş ve isimsiz hesapları gizle';table()};
   main.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;main.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));table()});
   table();
 }
+const isEmpty=x=>(!x.name||x.name==='İsimsiz')&&!x.tasks&&!x.goals&&!x.email;
+function askDel(x){
+  const strong=!!x.email||x.gs>1;
+  $('ddQ').textContent='“'+(x.name||'İsimsiz')+'” hesabı silinsin mi?';
+  $('ddBody').innerHTML=`${x.email?`<div class="warn">⚠️ Bu kişi e-posta eklemiş (${esc(x.email)}). Uygulamayı gerçekten kullanıyor olabilir.</div>`:''}${x.gs>1?`<div class="warn">⚠️ Bu kişi ${x.gs} kişilik bir grupta. Ortak hedefler diğerleri için kalır, yalnızca bu kişinin adı ve katkı dökümü çıkar.</div>`:''}
+  <ul><li>Hesap, kişisel rutinleri, görevleri, hedefleri ve bildirim kaydı kalıcı olarak silinir.</li>${x.gs<=1?'<li>Tek kişilik grubu da silinir.</li>':''}<li>Bu işlem geri alınamaz.</li></ul>`;
+  $('ddTypeL').hidden=!strong;$('ddType').value='';$('ddYes').disabled=strong;$('ddErr').textContent='';$('ddYes').textContent='Hesabı sil';
+  $('ddType').oninput=()=>{$('ddYes').disabled=$('ddType').value.trim().toLocaleUpperCase('tr')!=='SİL'};
+  $('ddNo').onclick=()=>$('dd').close();
+  $('ddYes').onclick=async()=>{$('ddYes').disabled=true;$('ddYes').textContent='Siliniyor…';
+    const{error}=await sb.rpc('admin_delete_user',{p_user:x.id});
+    if(error){$('ddErr').textContent='Silinemedi: '+error.message;$('ddYes').disabled=false;$('ddYes').textContent='Hesabı sil';return}
+    $('dd').close();await load()};
+  $('dd').showModal()}
 function table(){
   const ql=q.trim().toLocaleLowerCase('tr');
   const rows=(data.list||[]).filter(x=>{
     if(filter==='act'&&!(x.la&&Date.now()-new Date(x.la)<7*864e5))return false;
+    if(hideEmpty&&isEmpty(x))return false;
     if(filter==='mail'&&!x.email)return false;if(filter==='nomail'&&x.email)return false;
     return !ql||(x.name||'').toLocaleLowerCase('tr').includes(ql)||(x.email||'').toLowerCase().includes(ql)});
-  $('tbl').innerHTML=rows.length?`<table><thead><tr><th>Kişi</th><th>Son görülme</th><th class="n">Görev</th><th class="n hide-s">Hedef</th><th class="hide-s">Grup</th><th class="hide-s">Bildirim</th><th class="hide-s">Katıldı</th></tr></thead><tbody>
+  $('tbl').innerHTML=rows.length?`<table><thead><tr><th>Kişi</th><th>Son görülme</th><th class="n">Görev</th><th class="n hide-s">Hedef</th><th class="hide-s">Grup</th><th class="hide-s">Bildirim</th><th class="hide-s">Katıldı</th><th></th></tr></thead><tbody>
   ${rows.map(x=>{const on=x.la&&Date.now()-new Date(x.la)<864e5;return `<tr><td><div class="who"><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small></div></div></td>
-  <td><span class="dot${on?' on':''}"></span>${esc(ago(x.la))}</td><td class="n">${x.tasks}</td><td class="n hide-s">${x.goals}</td><td class="hide-s">${x.gs?(x.gs>1?x.gs+' kişi':'Tek'):'<span class="tag">Henüz başlamadı</span>'}</td><td class="hide-s">${x.push?'<span class="tag ok">Açık</span>':'<span class="tag">Kapalı</span>'}</td><td class="hide-s">${esc(dt(x.ca))}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Bu filtreye uyan kişi yok.</p>';
+  <td><span class="dot${on?' on':''}"></span>${esc(ago(x.la))}</td><td class="n">${x.tasks}</td><td class="n hide-s">${x.goals}</td><td class="hide-s">${x.gs?(x.gs>1?x.gs+' kişi':'Tek'):'<span class="tag">Henüz başlamadı</span>'}</td><td class="hide-s">${x.push?'<span class="tag ok">Açık</span>':'<span class="tag">Kapalı</span>'}</td><td class="hide-s">${esc(dt(x.ca))}</td><td>${x.me||x.adm?'<span class="tag">Siz</span>':`<button type="button" class="del" data-del="${esc(x.id)}" title="Hesabı sil" aria-label="${esc(x.name||'İsimsiz')} hesabını sil">🗑</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Bu filtreye uyan kişi yok.</p>';
+  $('tbl').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>askDel(data.list.find(x=>x.id===b.dataset.del)));
 }
 $('reload').onclick=load;
 $('out').onclick=async()=>{await panelSb.auth.signOut();sb=null;$('out').hidden=true;$('reload').hidden=true;loginForm()};

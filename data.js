@@ -184,6 +184,8 @@
       group = null; data = {}; me = null;
     },
     async isAdmin() { if (!cloud || !sb) return false; const { data: r, error } = await sb.rpc('is_admin'); return !error && !!r; },
+    async adminStats() { const { data: r, error } = await sb.rpc('admin_stats'); if (error) throw error; return r || {}; },
+    async adminDelete(uid) { const { error } = await sb.rpc('admin_delete_user', { p_user: uid }); if (error) throw error; },
     async adminUsers() { const { data: r, error } = await sb.rpc('admin_users'); if (error) throw error; return r || []; },
     async removeSub(endpoint) { if (!cloud) return; await ensureAuth(); await sb.from('push_subs').delete().eq('endpoint', endpoint); },
   };

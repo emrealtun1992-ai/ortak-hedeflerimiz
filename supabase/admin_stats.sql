@@ -38,7 +38,7 @@ begin
     'new_by_day', (select jsonb_agg(jsonb_build_object('d', dd, 'n', (select count(*) from u where (u.created_at at time zone 'Europe/Istanbul')::date = days.dd)) order by dd) from days),
     'active_by_day', (select jsonb_agg(jsonb_build_object('d', dd, 'n', (select count(*) from u where (u.last_active at time zone 'Europe/Istanbul')::date = days.dd)) order by dd) from days),
     'list', (select coalesce(jsonb_agg(x order by x.la desc nulls last),'[]'::jsonb) from (
-      select coalesce(nullif((select s.data->>u.slot from public.items s where s.group_id=u.group_id and s.col='settings' and s.id='people' limit 1),''),'İsimsiz') name,
+      select u.id, u.anon, (u.id = auth.uid()) me, exists(select 1 from public.app_admins z where z.user_id=u.id) adm, coalesce(nullif((select s.data->>u.slot from public.items s where s.group_id=u.group_id and s.col='settings' and s.id='people' limit 1),''),'İsimsiz') name,
         case when u.email is null or u.email='' then null else regexp_replace(u.email,'^(.{2}).*(@.*)$','\1***\2') end email,
         u.created_at ca, u.last_active la,
         (select count(*) from public.members x where x.group_id=u.group_id) gs,
