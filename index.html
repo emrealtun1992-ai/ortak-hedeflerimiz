@@ -520,9 +520,15 @@ body.planning #newBtn{display:none!important}
     <div class="qdur" id="tDq" role="group" aria-label="Hızlı süre"></div>
     <p class="note warn" id="tErr" hidden></p>
     <div class="btns">
-      <button type="button" class="ghost" id="tDel" hidden>Sil</button>
       <button type="button" data-close>Vazgeç</button>
       <button type="submit" class="pri">Kaydet</button>
+    </div>
+    <div id="tDelW" hidden>
+      <button type="button" class="ghost dangerT" id="tDel" style="width:100%">🗑 Görevi sil</button>
+      <div class="delbox" id="tDelC" hidden><b id="tDelQ">Silinsin mi?</b>
+        <button type="button" class="danger" id="tDelDay">Evet, sil</button>
+        <button type="button" class="danger" id="tDelAll" hidden>Rutini tamamen sil (bütün günler)</button>
+        <button type="button" class="ghost" id="tDelNo">Vazgeç</button></div>
     </div>
   </form>
 </dialog>
@@ -722,7 +728,7 @@ const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} iç
 
 function tDqR(){const m=Math.round((num($('tDur').value)||0)*($('tUnit').value==='sa'?60:1));$('tDq').innerHTML=QD.map(x=>`<button type="button" data-m="${x}" class="${m===x?'on':''}">${dur(x)}</button>`).join('')}
 function openTask(t,day){
-  editTask=t?t.id:null;$('tTitle').textContent=t?'Görevi düzenle':'Yeni görev';$('tErr').hidden=true;$('tDel').hidden=!t;
+  editTask=t?t.id:null;$('tTitle').textContent=t?'Görevi düzenle':'Yeni görev';$('tErr').hidden=true;$('tDelW').hidden=!t;$('tDel').hidden=false;$('tDelC').hidden=true;
   $('tName').value=t?t.name:'';$('tDay').value=String(t?t.day:(day??(selDay??(wOff===0?todayIdx():0))));
   const m=t?Number(t.mins)||0:0;
   if(m&&m%60===0){$('tDur').value=m/60;$('tUnit').value='sa'}else{$('tDur').value=m||'';$('tUnit').value='dk'}
@@ -739,10 +745,22 @@ $('formT').addEventListener('submit',async e=>{
   $('dlgT').close();
   try{await tCol.doc(editTask||undefined).set(data);toast(old?'Görev güncellendi':DAYS[data.day]+' gününe eklendi. Her hafta tekrar eder.')}catch(err){failed(err)}
 });
-$('tDel').addEventListener('click',async()=>{
+$('tDel').addEventListener('click',()=>{const t=tasks.find(x=>x.id===editTask);if(!t)return;
+  const g=t.goal&&weekly.find(x=>x.id===t.goal),n=g?tasks.filter(x=>x.goal===g.id).length:1;
+  $('tDel').hidden=true;$('tDelC').hidden=false;
+  $('tDelQ').textContent=g&&n>1?'“'+t.name+'” bir rutinin parçası ('+n+' gün). Ne silinsin?':'“'+t.name+'” silinsin mi?';
+  $('tDelDay').textContent=g&&n>1?'Yalnızca '+DAYS[Number(t.day)]+' gününü sil':'Evet, sil';$('tDelAll').hidden=!(g&&n>1)});
+$('tDelNo').addEventListener('click',()=>{$('tDel').hidden=false;$('tDelC').hidden=true});
+$('tDelDay').addEventListener('click',async()=>{
   const t=tasks.find(x=>x.id===editTask);if(!t)return;$('dlgT').close();
-  const {id,...data}=t;
-  try{await tCol.doc(id).delete();toast('“'+t.name+'” silindi',{col:tCol,id,data})}catch(err){failed(err)}
+  const {id,...data}=t;const g=t.goal&&weekly.find(x=>x.id===t.goal),last=g&&tasks.filter(x=>x.goal===g.id).length===1;
+  try{await tCol.doc(id).delete();if(last){await wCol.doc(g.id).delete();toast('“'+t.name+'” silindi',{multi:[[tCol,t],[wCol,g]]})}else toast('“'+t.name+'” silindi',{col:tCol,id,data})}catch(err){failed(err)}
+});
+$('tDelAll').addEventListener('click',async()=>{
+  const t=tasks.find(x=>x.id===editTask);const g=t&&weekly.find(x=>x.id===t.goal);if(!g)return;$('dlgT').close();
+  const linked=tasks.filter(x=>x.goal===g.id);
+  try{await wCol.doc(g.id).delete();for(const x of linked)await tCol.doc(x.id).delete();
+    toast('“'+g.name+'” rutini ve bütün günleri silindi',{multi:[[wCol,g],...linked.map(x=>[tCol,x])]})}catch(err){failed(err)}
 });
 let qMins=0,qWarn=false;const QD=[15,30,45,60,120];
 async function quickAdd(day){
@@ -914,7 +932,7 @@ $('plan').addEventListener('click',async e=>{
 const whoOpts=cur=>{const ps0=people();if(ps0[0]==='_')return '<option value="">Ortak (herkes)</option>';const ps=ME()?ps0.filter(p=>p===ME()):ps0;
   return `<option value=""${!cur?' selected':''}>👥 Birlikte (herkes katkı verir)</option>`+ps.map(p=>`<option value="${p}"${cur===p?' selected':''}>${ME()?'Sadece ben':'Sadece '+esc(names[p])}</option>`).join('')};
 let peopleEdit=false;
-const pIcon=p=>(isP(p)?look['e'+p]:'')||(names[p]||'?').charAt(0).toLocaleUpperCase('tr');
+const pIcon=p=>(isP(p)?look['e'+p]:'')||(names[p]||pname(p)||'•').charAt(0).toLocaleUpperCase('tr');
 function applyLook(){const r=document.documentElement.style;for(const k of SL)r.setProperty('--p'+k,look['c'+k]);
   let st=$('pStyle');if(!st){st=document.createElement('style');st.id='pStyle';document.head.appendChild(st);
     st.textContent=SL.slice(2).map(k=>`.ppl .${k} i{color:var(--p${k})}.seg .${k} .dot2{background:var(--p${k})}.bk.${k} .cover{background:var(--p${k})}.mlist .${k} .av{background:var(--p${k})}.chk[data-p=${k}]{border-color:color-mix(in srgb,var(--p${k}) 45%,transparent);color:var(--p${k})}.chk[data-p=${k}].y{background:var(--p${k});border-color:var(--p${k});color:#fff}.bar.cb i.${k},.ctb .${k}:before{background:var(--p${k})}`).join('')}}
@@ -1251,9 +1269,9 @@ function goTask(id){
   setTimeout(()=>el.classList.remove('flash'),2200);el.querySelector('.chk:not(.ro)')?.focus({preventScroll:true})}
 $('focus').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goTask(b.dataset.go)});
 function heroPeople(key){
-  const ps=people();if(ps[0]==='_'||isP(scope)){$('hPeople').innerHTML=isP(scope)?`<span class="${scope}"><i>${esc(pIcon(scope))}</i>${esc(names[scope])} · kişisel alan</span>`:'';return}
+  const ps=people();if(ps[0]==='_'||isP(scope)){$('hPeople').innerHTML=isP(scope)?`<span class="${scope}"><i>${esc(pIcon(scope))}</i>${esc(pname(scope))} · kişisel alan</span>`:'';return}
   const vis=tasks.filter(inScope);
-  $('hPeople').innerHTML=ps.map(p=>{const S=ME()?statFor(p,key):slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(names[p])} %${S.p}</span>`}).join('');
+  $('hPeople').innerHTML=ps.map(p=>{const S=ME()?statFor(p,key):slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(pname(p))} %${S.p}</span>`}).join('');
 }
 function render(){
   const now=new Date();$('hDate').textContent=DAYS[todayIdx()]+', '+now.getDate()+' '+MONTHS[now.getMonth()];
