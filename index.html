@@ -152,6 +152,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .chk[data-p=b]{border-color:color-mix(in srgb,var(--pb) 45%,transparent);color:var(--pb)}
 .chk[data-p=a].y{background:var(--pa);border-color:var(--pa);color:#fff}.chk[data-p=b].y{background:var(--pb);border-color:var(--pb);color:#fff}
 .chk:not(.y){font-size:16px;font-weight:900}.chk[data-p="_"]:not(.y){color:var(--mute)}
+.chk.solo:not(.y){color:color-mix(in srgb,var(--mute) 45%,transparent)!important;font-size:22px;font-weight:700}
 .chks{display:flex;gap:6px;flex:none}.chk.ro{opacity:.55;width:34px;height:34px;min-height:34px;font-size:14px}
 .task .tx{flex:1;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
 .task.ok .tx b{text-decoration:line-through;opacity:.7}
@@ -164,7 +165,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .ring2{width:44px;height:44px;flex:none;position:relative}.ring2 svg{width:44px;height:44px;transform:rotate(-90deg)}.ring2 b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:900}
 .dayc .nod{color:var(--mute);margin:6px 0 10px;font-weight:600}
 .qa2{display:flex;gap:6px;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:2px 2px 2px 12px}.qa2 input{border:0;background:transparent;min-height:44px;padding:0;flex:1}.qa2 input:focus{outline:none}.qa2 button{min-height:40px;width:40px;padding:0;border-radius:11px;font-size:20px;flex:none}
-.qdur{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute);font-weight:700}.qdur button{min-height:34px;padding:0 11px;font-size:13px;border-radius:999px;background:var(--track);color:var(--ink)}.qdur button.on{background:var(--band);color:#fff}
+.qdur{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px;font-size:13px;color:var(--mute);font-weight:700}.qdur button{min-height:34px;padding:0 9px;font-size:13px;white-space:nowrap;flex:none;border-radius:999px;background:var(--track);color:var(--ink)}.qdur button.on{background:var(--band);color:#fff}
 .qa2:focus-within{border-style:solid;border-color:var(--band)}
 .qa{display:flex;gap:8px}.qa input{flex:1}.qa button{flex:none}
 .addt{width:100%;background:transparent;border:2px dashed var(--line);color:var(--mute)}
@@ -611,7 +612,7 @@ function renderProgram(){
       ${ts.length?`<span class="ring2" aria-label="%${D.p} tamamlandı"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--track)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--done)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-D.p/100)}"/></svg><b>%${D.p}</b></span>`:''}</div>
       ${ts.length?'':'<p class="nod">Bu gün için görev yok.</p>'}
       <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
-        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
+        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}${q==='_'||slots(t).length<2?' solo':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y||q==='_'||slots(t).length<2?'✓':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
         <div class="tx"><b>${icOf(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
         ${canWrite?`<button type="button" class="ed" data-a="tedit" aria-label="${esc(t.name)} düzenle" title="Düzenle">✎</button>`:''}</div>`}).join('')}</div>
       ${canWrite?`<div class="qa2"><input data-day="${i}" class="qin" maxlength="80" placeholder="${DAYS[i]} için görev ekle, örn. Kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}" aria-label="Ekle">+</button></div>
