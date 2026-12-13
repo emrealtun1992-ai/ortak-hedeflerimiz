@@ -127,7 +127,7 @@ end $$;
 create or replace function public.group_week_stats(g uuid, wk text)
 returns table (slot text, day int, total int, done int, mins int, total_mins int)
 language sql stable security definer set search_path = public as $$
-  with ok as (select public.is_member(g) as m),
+  with ok as (select public.is_member(g) as allowed),
   ppl as (select data from public.items where group_id = g and col = 'settings' and id = 'people'),
   sl as (select s from unnest(array['a','b']) s where coalesce((select data->>s from ppl), '') <> ''),
   occ as (
@@ -137,10 +137,10 @@ language sql stable security definer set search_path = public as $$
      where t.group_id = g and t.col = 'tasks'
        and (coalesce(t.data->>'who','') not in ('a','b') or t.data->>'who' = sl.s)
   )
-  select slot, day, count(*)::int, count(*) filter (where d)::int,
-         coalesce(sum(m) filter (where d), 0)::int, coalesce(sum(m), 0)::int
-    from occ, ok where ok.m
-   group by slot, day;
+  select occ.slot, occ.day, count(*)::int, count(*) filter (where occ.d)::int,
+         coalesce(sum(occ.m) filter (where occ.d), 0)::int, coalesce(sum(occ.m), 0)::int
+    from occ, ok where ok.allowed
+   group by occ.slot, occ.day;
 $$;
 
 revoke all on function public.list_members(uuid) from public, anon;
