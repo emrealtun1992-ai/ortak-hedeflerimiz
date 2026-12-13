@@ -222,6 +222,13 @@ textarea{font:inherit;font-size:16px;border-radius:12px;border:2px solid var(--l
 textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .plan{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:10px}
 .plan h3{margin:0;font-size:18px;font-weight:900}
+.dquick button,.durq button{background:var(--track);border-radius:999px}
+.tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
+.dchips{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dchips button{min-height:46px;padding:0;border-radius:12px;background:var(--track);color:var(--ink);font-size:14px}
+.dchips button.on{background:var(--band);color:#fff}
+.dquick{display:flex;gap:6px;flex-wrap:wrap}.dquick button{min-height:36px;padding:0 12px;font-size:14px}
+.durq{display:flex;gap:6px;flex-wrap:wrap}.durq button{min-height:36px;padding:0 12px;font-size:14px}
 .prow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) minmax(0,5.5em) auto;gap:6px;align-items:center}
 .prow button{padding:0 10px}
 @media(max-width:480px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,5.5em) auto}.prow .pn{grid-column:1/-1;order:-1}}
@@ -264,6 +271,11 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       </div>
       <hr style="border:0;border-top:2px solid var(--line);width:100%;margin-top:14px">
     </section>
+    <h2>Sekmeler</h2>
+    <p class="note" style="margin:0">Alttaki menüde yalnızca kullandığınız bölümler görünsün. Bu ayar sadece sizin telefonunuzu etkiler.</p>
+    <label class="tgl"><input type="checkbox" id="tabHedef"> Hedefler (birikim, kilo gibi büyük hedefler)</label>
+    <label class="tgl"><input type="checkbox" id="tabKitap"> Kitaplar (okuduğunuz kitaplar ve notlar)</label>
+    <hr style="border:0;border-top:2px solid var(--line);width:100%">
     <h2>Kullananlar</h2>
     <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">Profili düzenle</button></div>
     <hr style="border:0;border-top:2px solid var(--line);width:100%">
@@ -493,7 +505,7 @@ function renderProgram(){
       ${canWrite?`<div class="qa"><input data-day="${i}" class="qin" maxlength="80" placeholder="Görev yazın, örn. 30 dk kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}">Ekle</button></div>`:''}
     </li>`}).join('');
 }
-const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Aşağıda istediğiniz günün kutusuna yazıp “Ekle”ye basın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>Ortak program</b>İkinizin birlikte yapacağı görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Aşağıda her günün altındaki kutuya görevinizi yazıp “Ekle”ye basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
+const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Aşağıda istediğiniz günün kutusuna yazıp “Ekle”ye basın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>Ortak program</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Aşağıda her günün altındaki kutuya görevinizi yazıp “Ekle”ye basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
 
 function openTask(t,day){
   editTask=t?t.id:null;$('tTitle').textContent=t?'Görevi düzenle':'Yeni görev';$('tErr').hidden=true;$('tDel').hidden=!t;
@@ -573,20 +585,25 @@ function aiMsg(t,warn){$('aiMsg').hidden=!t;$('aiMsg').textContent=t||'';$('aiMs
 function showPlan(p){plan=p;renderPlan()}
 function readPlan(){
   if(!plan)return;
-  plan.name=$('pName').value;plan.target=$('pTarget').value;if($('pWho'))plan.who=$('pWho').value;
-  plan.rows=[...document.querySelectorAll('.prow')].map((r,i)=>({id:plan.rows[i]?.id,day:Number(r.querySelector('.pd').value),name:r.querySelector('.pn').value,mins:r.querySelector('.pm').value}));
+  plan.name=$('pName').value;plan.mins=$('pMins').value;plan.target=$('pTarget')?$('pTarget').value:plan.target;if($('pWho'))plan.who=$('pWho').value;
 }
 function renderPlan(){
   if(!plan){$('plan').hidden=true;$('plan').innerHTML='';return}
   $('plan').hidden=false;
+  const n=plan.days.length,tg=Math.min(n,Math.max(1,Math.round(num(plan.target))||n));
   $('plan').innerHTML=`<div class="plan">
-    <h3>${plan.editId?'Rutini değiştirin':'Önerilen rutin, istediğiniz gibi değiştirin'}</h3>
+    <h3>${plan.editId?'Rutini değiştirin':'Yeni rutin'}</h3>
     ${plan.note?`<p class="note">${esc(plan.note)}</p>`:''}
-    <label>Hedefin adı<input id="pName" maxlength="80" value="${esc(plan.name)}" placeholder="Örn. Haftada 3 gün spor"></label>
+    <label>Ne yapacaksınız?<input id="pName" maxlength="80" value="${esc(plan.name)}" placeholder="Örn. Spor, Kitap okuma, İngilizce"></label>
+    <div><b style="font-size:15px">Hangi günler?</b>
+      <div class="dchips" style="margin-top:6px">${DS.map((d,i)=>`<button type="button" data-day="${i}" class="${plan.days.includes(i)?'on':''}" aria-pressed="${plan.days.includes(i)}">${d}</button>`).join('')}</div>
+      <div class="dquick" style="margin-top:6px"><button type="button" class="ghost" data-q="all">Her gün</button><button type="button" class="ghost" data-q="wd">Hafta içi</button><button type="button" class="ghost" data-q="we">Hafta sonu</button></div></div>
+    <label>Ne kadar süre?<input id="pMins" value="${esc(plan.mins)}" placeholder="Örn. 30 dk ya da 2 saat (boş bırakabilirsiniz)"></label>
+    <div class="durq">${[['15 dk',15],['30 dk',30],['45 dk',45],['1 saat',60],['2 saat',120]].map(x=>`<button type="button" class="ghost" data-m="${x[0]}">${x[0]}</button>`).join('')}</div>
     ${people()[0]==='_'?'':`<label>Kim yapacak?<select id="pWho">${whoOpts(plan.who||'')}</select></label>`}
-    <label>Kişi başı haftada kaç görev yapılınca hedef tutmuş sayılsın?<input id="pTarget" inputmode="numeric" value="${esc(plan.target)}" placeholder="Boş bırakırsanız hepsi"></label>
-    ${plan.rows.map(r=>`<div class="prow"><select class="pd" aria-label="Gün">${DAYS.map((d,i)=>`<option value="${i}"${Number(r.day)===i?' selected':''}>${d}</option>`).join('')}</select><input class="pn" maxlength="80" value="${esc(r.name)}" placeholder="Görev" aria-label="Görev"><input class="pm" inputmode="decimal" value="${esc(r.mins)}" placeholder="dk" aria-label="Süre (dakika)"><button type="button" class="ghost" data-x aria-label="Satırı sil">Sil</button></div>`).join('')}
-    <div class="acts"><button type="button" id="pAdd">+ Gün ekle</button>${plan.editId?'<button type="button" class="ghost" id="pDel">Hedefi sil</button>':''}</div>
+    ${n>1?`<label>Haftada kaç gün yapınca hedef tutmuş sayılsın?<select id="pTarget">${Array.from({length:n},(_,i)=>`<option value="${i+1}"${i+1===tg?' selected':''}>${i+1===n?n+' günün hepsi':(i+1)+' gün'}</option>`).join('')}</select></label>`:''}
+    <p class="note" style="margin:0">${n?`Her hafta ${plan.days.map(d=>DS[d]).join(', ')} günleri programınıza kendiliğinden gelir.`:'En az bir gün seçin.'}</p>
+    ${plan.editId?'<div class="acts"><button type="button" class="ghost" id="pDel">Rutini sil</button></div>':''}
     <div class="btns"><button type="button" id="pCancel">Vazgeç</button>${plan.wish&&!plan.editId?'<button type="button" id="pAgain">Başka öneri</button>':''}<button type="button" class="pri" id="pSave">${plan.editId?'Kaydet':'Programa ekle'}</button></div>
   </div>`;
 }
@@ -596,12 +613,12 @@ async function suggest(){
   if(!wish){$('wish').focus();aiMsg('Önce ne yapmak istediğinizi yazın.',true);return}
   if(!sampleFn){aiMsg('Yapay zekâ önerisi şu an kullanılamıyor. “Kendim yazayım” ile rutini elle oluşturabilirsiniz.',true);return}
   const existing=tasks.slice().sort((a,b)=>a.day-b.day).map(t=>`${DAYS[t.day]}: ${t.name}${t.mins?' ('+dur(t.mins)+')':''}`).join('\n')||'(henüz görev yok)';
-  const prompt=`Sen nazik ve gerçekçi bir alışkanlık koçusun. Bir çift birlikte kullandıkları haftalık programa yeni bir hedef eklemek istiyor.
+  const prompt=`Sen nazik ve gerçekçi bir alışkanlık koçusun. Birlikte kullanılan haftalık programa yeni bir hedef eklemek istiyor.
 Dilekleri: """${wish}"""
 Programlarında zaten olan görevler:
 ${existing}
 
-Bu dileğe göre uygulanabilir bir haftalık rutin hazırla (rutin ${names.a&&names.b?names.a+' ve '+names.b:'çift'} tarafından birlikte ya da ayrı yapılabilir). Dilekte gün sayısı ya da süre belirtilmişse ona tam uy. Mevcut görevlerin yoğun olduğu günlere fazla yük bindirme, dinlenme günleri bırak. Görev adları kısa (en çok 4 kelime) ve Türkçe olsun. Kitap gibi sayı hedeflerinde, hedefe ulaştıracak günlük okuma seansları planla.
+Bu dileğe göre uygulanabilir bir haftalık rutin hazırla (rutin ${names.a&&names.b?names.a+' ve '+names.b:'grup'} tarafından birlikte ya da ayrı yapılabilir). Dilekte gün sayısı ya da süre belirtilmişse ona tam uy. Mevcut görevlerin yoğun olduğu günlere fazla yük bindirme, dinlenme günleri bırak. Görev adları kısa (en çok 4 kelime) ve Türkçe olsun. Kitap gibi sayı hedeflerinde, hedefe ulaştıracak günlük okuma seansları planla.
 Yalnızca şu biçimde JSON döndür, başka metin yazma:
 {"goal":"kısa hedef adı","target":3,"note":"bir-iki cümlelik Türkçe açıklama","tasks":[{"day":0,"name":"Spor","mins":120}]}
 day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Pazar. mins: dakika (tam sayı). target: hedefin o hafta tutmuş sayılması için yapılması gereken görev sayısı (genelde görev sayısı).`;
@@ -610,7 +627,7 @@ day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Paz
     const r=await sampleFn.json(prompt,{signal:aiCtl.signal,cache:false});
     const rows=(Array.isArray(r?.tasks)?r.tasks:[]).map(t=>({day:Math.min(6,Math.max(0,Math.round(Number(t.day)||0))),name:String(t.name||'').slice(0,80),mins:Math.max(0,Math.round(Number(t.mins)||0))})).filter(t=>t.name).slice(0,21);
     if(!rows.length)throw {code:'invalid_json'};
-    aiMsg('');showPlan({wish,who:isP(scope)?scope:'',name:String(r.goal||wish).slice(0,80),target:String(Math.max(1,Math.round(Number(r.target)||rows.length))),note:String(r.note||'').slice(0,400),rows});
+    aiMsg('');showPlan({wish,who:isP(scope)?scope:'',name:rows[0].name,mins:rows[0].mins?dur(rows[0].mins):'',days:[...new Set(rows.map(x=>x.day))].sort(),target:String(Math.max(1,Math.round(Number(r.target)||rows.length))),note:String(r.note||'').slice(0,400)});
   }catch(e){
     const c=e&&e.code;
     if(c==='cancelled')aiMsg('');
@@ -623,18 +640,19 @@ day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Paz
 $('aiGo').addEventListener('click',suggest);
 $('aiStop').addEventListener('click',()=>aiCtl&&aiCtl.abort());
 $('wish').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();suggest()}});
-$('manual').addEventListener('click',()=>{if(!db){aiMsg('Önce bir gruba katılın.',true);return}showPlan({who:isP(scope)?scope:'',name:$('wish').value.trim(),target:'',note:'',rows:[{day:wOff===0?todayIdx():0,name:'',mins:''}]})});
+$('manual').addEventListener('click',()=>{if(!db){aiMsg('Önce bir gruba katılın.',true);return}showPlan({who:isP(scope)?scope:'',name:sampleFn?'':$('wish').value.trim(),mins:'',days:[],target:'',note:''});setTimeout(()=>$('pName')&&$('pName').focus(),50)});
 $('wgList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a="gedit"]');if(!b)return;
   const g=weekly.find(x=>x.id===b.closest('li').dataset.gid);if(!g)return;
-  const rows=tasks.filter(t=>t.goal===g.id).sort((a,b)=>a.day-b.day).map(t=>({id:t.id,day:t.day,name:t.name,mins:t.mins||''}));
-  showPlan({editId:g.id,who:g.who||'',name:g.name,target:String(g.target||''),note:'',rows:rows.length?rows:[{day:0,name:'',mins:''}]});
+  const lk=tasks.filter(t=>t.goal===g.id).sort((a,b)=>a.day-b.day);
+  showPlan({editId:g.id,who:g.who||'',name:lk[0]?lk[0].name:g.name,mins:lk[0]&&lk[0].mins?dur(lk[0].mins):'',days:[...new Set(lk.map(t=>t.day))],target:String(g.target||''),note:''});
   $('ai').scrollIntoView({block:'start',behavior:'smooth'});
 });
 $('plan').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-x')){readPlan();const i=[...document.querySelectorAll('.prow')].indexOf(b.closest('.prow'));plan.rows.splice(i,1);renderPlan();return}
-  if(b.id==='pAdd'){readPlan();const last=plan.rows[plan.rows.length-1];plan.rows.push({day:last?Math.min(6,Number(last.day)+1):0,name:last?last.name:'',mins:last?last.mins:''});renderPlan();return}
+  if(b.dataset.day!=null){readPlan();const d=Number(b.dataset.day);const was=plan.days.length;plan.days=plan.days.includes(d)?plan.days.filter(x=>x!==d):[...plan.days,d].sort();if(!plan.target||Number(plan.target)>=was)plan.target='';renderPlan();return}
+  if(b.dataset.q){readPlan();plan.days=b.dataset.q==='all'?[0,1,2,3,4,5,6]:b.dataset.q==='wd'?[0,1,2,3,4]:[5,6];plan.target='';renderPlan();return}
+  if(b.dataset.m){$('pMins').value=b.dataset.m;return}
   if(b.id==='pCancel'){showPlan(null);return}
   if(b.id==='pAgain'){showPlan(null);suggest();return}
   if(b.id==='pDel'){
@@ -645,9 +663,11 @@ $('plan').addEventListener('click',async e=>{
     return}
   if(b.id==='pSave'){
     readPlan();
-    const rows=plan.rows.map(r=>({...r,name:r.name.trim(),mins:minsIn(r.mins)})).filter(r=>r.name);
-    const name=plan.name.trim()||(rows[0]&&rows[0].name)||'';
-    if(!name||!rows.length){aiMsg('Hedefe bir ad ve en az bir görev yazın.',true);return}
+    const name=plan.name.trim(),mins=minsIn(plan.mins);
+    if(!name){$('pName').focus();return}
+    if(!plan.days.length){toast('En az bir gün seçin');return}
+    const lk=tasks.filter(t=>t.goal===plan.editId);
+    const rows=plan.days.map(d=>{const prev=lk.find(t=>t.day===d);return{id:prev&&prev.id,day:d,name,mins}});
     const target=Math.max(1,Math.min(rows.length,Math.round(num(plan.target))||rows.length));
     const old=plan.editId?weekly.find(x=>x.id===plan.editId):null;
     const gid=plan.editId||wCol.doc().id;
@@ -669,8 +689,8 @@ $('plan').addEventListener('click',async e=>{
 });
 
 /* ---------- Kişiler + haftalık özet ---------- */
-const whoOpts=cur=>{const ps0=people();if(ps0[0]==='_')return '<option value="">İkimiz</option>';const ps=ME()?ps0.filter(p=>p===ME()):ps0;
-  return `<option value=""${!cur?' selected':''}>${ps.length>1?'İkimiz':'Herkes'}</option>`+ps.map(p=>`<option value="${p}"${cur===p?' selected':''}>Sadece ${esc(names[p])}</option>`).join('')};
+const whoOpts=cur=>{const ps0=people();if(ps0[0]==='_')return '<option value="">Ortak (herkes)</option>';const ps=ME()?ps0.filter(p=>p===ME()):ps0;
+  return `<option value=""${!cur?' selected':''}>${'Ortak (herkes)'}</option>`+ps.map(p=>`<option value="${p}"${cur===p?' selected':''}>Sadece ${esc(names[p])}</option>`).join('')};
 let peopleEdit=false;
 const pIcon=p=>(p==='a'?look.ea:p==='b'?look.eb:'')||(names[p]||'?').charAt(0).toLocaleUpperCase('tr');
 function applyLook(){const r=document.documentElement.style;r.setProperty('--pa',look.ca);r.setProperty('--pb',look.cb)}
@@ -712,7 +732,7 @@ function renderSummary(){
     const S=statFor(p,key);
     const gs=weekly.map(g=>goalStat(g,key).per.find(x=>x.p===p)).filter(Boolean);
     let best=-1,bp=-1;for(let i=0;i<7;i++){const D=statFor(p,key,i);if(D.tot&&D.p>bp){bp=D.p;best=i}}
-    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'İkimiz':pname(p))}</h3><div class="pct">%${S.p}</div></div>
+    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'Siz':pname(p))}</h3><div class="pct">%${S.p}</div></div>
       <div class="bar"><i style="width:${S.p}%"></i></div>
       <ul><li>${S.dn}/${S.tot} görev yapıldı${S.m?' · '+esc(dur(S.m)):''}</li>
       ${gs.length?`<li>${gs.filter(x=>x.ok).length}/${gs.length} haftalık hedef yakalandı</li>`:''}
@@ -724,7 +744,7 @@ $('aiSumGo').addEventListener('click',async()=>{
   const lines=[];
   for(let i=0;i<7;i++)for(const t of tasks.filter(t=>Number(t.day)===i))lines.push(`${DAYS[i]}: ${t.name}${t.mins?' ('+dur(t.mins)+')':''} → `+slots(t).map(q=>(q==='_'?'':pname(q)+': ')+(doneBy(t,key,q)?'yapıldı':'yapılmadı')).join(', '));
   const gl=weekly.map(g=>{const s=goalStat(g,key);return `${g.name}: `+s.per.map(x=>(x.p==='_'?'':pname(x.p)+' ')+x.done+'/'+x.target+(x.ok?' (yakalandı)':'')).join(', ')});
-  const prompt=`Bir çiftin ortak haftalık programının ${wOff===0?'bu haftaki (hafta henüz bitmemiş olabilir, bugün '+DAYS[todayIdx()]+')':'geçen'} durumu aşağıda.
+  const prompt=`Bir grubun ortak haftalık programının ${wOff===0?'bu haftaki (hafta henüz bitmemiş olabilir, bugün '+DAYS[todayIdx()]+')':'geçen'} durumu aşağıda.
 Kişiler: ${ps[0]==='_'?'ortak tek liste':ps.map(pname).join(' ve ')}
 Görevler:
 ${lines.join('\n')}
@@ -739,7 +759,7 @@ Türkçe, sıcak ve samimi bir dille kısa bir hafta özeti yaz: en fazla 5 kıs
 });
 
 /* ---------- Rapor (günlük / haftalık Z raporu) ---------- */
-const pLabel=p=>p==='_'?'İkimiz':pname(p);
+const pLabel=p=>p==='_'?'Siz':pname(p);
 function dayReport(di,key){
   const ts=tasks.filter(t=>Number(t.day)===di).sort((a,b)=>(a.created||0)-(b.created||0));
   return people().map(p=>{const mine=ts.filter(t=>slots(t).includes(p));const S=ME()&&p!==ME()?statFor(p,key,di):slotStat(mine,key,p);
@@ -977,6 +997,18 @@ $('tUndo').addEventListener('click',async()=>{const u=undo;$('toast').hidden=tru
   try{if(u.multi){for(const [c,x] of u.multi){const {id,...data}=x;await c.doc(id).set(data)}}else await u.col.doc(u.id).set(u.data)}catch(err){failed(err)}});
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target.matches('[data-close]'))d.close()});
 $('newBtn').addEventListener('click',()=>{if(!db){status('Önce bir gruba katılın.',true);return}tab==='program'?openTask(null):tab==='kitap'?openBookForm(null):openForm(null)});
+/* ---------- Sekmeler (kişiye göre) ---------- */
+const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JSON.parse(v)}catch(e){}
+  return{hedef:goals.length>0,kitap:books.length>0}};
+function applyTabs(){
+  const pf=tabPref();let n=0;
+  for(const x of $('tabs').children){const t=x.dataset.t;const show=!t||t==='program'||t==='rapor'||!!pf[t];x.hidden=!show;if(show)n++}
+  $('tabs').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+  $('tabHedef').checked=!!pf.hedef;$('tabKitap').checked=!!pf.kitap;
+  if((tab==='hedef'&&!pf.hedef)||(tab==='kitap'&&!pf.kitap)){tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');render()}
+}
+for(const id of ['tabHedef','tabKitap'])$(id).addEventListener('change',()=>{localStorage.setItem('rutin.tabs',JSON.stringify({hedef:$('tabHedef').checked,kitap:$('tabKitap').checked}));applyTabs()});
+applyTabs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;openAdd=null;for(const x of $('tabs').children)x.classList.toggle('on',x===b);render()});
 $('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;scope=b.dataset.s;openAdd=null;plan=null;renderPlan();render()});
 $('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-sd]');if(!b)return;const el=$('day-'+b.dataset.sd);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -1074,7 +1106,7 @@ $('gLeave').addEventListener('click',async()=>{
 });
 
 render();
-if(!sampleFn){$('aiGo').hidden=true;$('manual').textContent='Rutin oluştur';$('manual').classList.add('pri','add');document.querySelector('#ai>label').textContent='Haftalık bir hedef koyun: örneğin haftada 3 gün 2 saat spor. Hangi gün ne yapacağınızı yazın, her hafta yakalayıp yakalamadığınızı görün.';$('wish').placeholder='Hedefin adı, örn. Haftada 3 gün spor'}
+if(!sampleFn){$('aiGo').hidden=true;$('manual').textContent='+ Rutin oluştur';$('manual').classList.add('pri','add');document.querySelector('#ai>label').textContent='Rutin: her hafta tekrar eden bir görev. Bir kez yazın, günlerini ve süresini seçin; o günlerde programınıza kendiliğinden gelir.';$('wish').hidden=true}
 /* ---------- Bildirimler ---------- */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1125,7 +1157,7 @@ let scrolled=false;
   db=AppStore.db;
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');
   bCol=db.collection('books');
-  bCol.onSnapshot(snap=>{books=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));if(tab==='kitap'){const a=document.activeElement;if(!(a&&(a.classList.contains('bnote')||a.classList.contains('bpg'))))renderBooks()}},()=>{});
+  bCol.onSnapshot(snap=>{books=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));applyTabs();if(tab==='kitap'){const a=document.activeElement;if(!(a&&(a.classList.contains('bnote')||a.classList.contains('bpg'))))renderBooks()}},()=>{});
   wCol.onSnapshot(snap=>{weekly=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.created||0)-(b.created||0));if(tab==='program'){renderWeekly();renderSummary()}},()=>{});
   sCol=db.collection('settings');
   sCol.doc('people').onSnapshot(snap=>{const d=snap.exists?snap.data():{};names={a:String(d.a||''),b:String(d.b||'')};
@@ -1144,7 +1176,7 @@ let scrolled=false;
     if(!scrolled&&tasks.length&&tab==='program'&&view==='kart'){scrolled=true;const el=$('day-'+todayIdx());if(el&&todayIdx()>0)el.scrollIntoView({block:'start'})}
   },()=>{clearTimeout(t);status('Program yüklenemedi. Sayfayı daha sonra yeniden açın.',true)});
   gCol.onSnapshot(snap=>{
-    goals=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));
+    goals=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));applyTabs();
     if(!snap.metadata.fromCache){loaded.g=true;ready()}
     if(!typing())render();
   },()=>{clearTimeout(t);status('Hedefler yüklenemedi. Sayfayı daha sonra yeniden açın.',true)});
