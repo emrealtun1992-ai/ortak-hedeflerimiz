@@ -161,11 +161,10 @@
     async testPush() { if (!cloud) return null; await ensureAuth(); const { data: r, error } = await sb.functions.invoke('send-reports', { body: { test: true } }); if (error) throw error; return r; },
     // E-postayla hesap koruma (anonim hesaba e-posta eklenir; kimlik ve veriler aynı kalır)
     async account() { if (!cloud || !sb) return null; const { data: d } = await sb.auth.getUser(); const u = d && d.user; return u ? { email: u.email || '', pending: u.new_email || '', anon: !!u.is_anonymous } : null; },
-    async linkEmail(email) { await ensureAuth(); const { error } = await sb.auth.updateUser({ email }); if (error) throw error; },
-    async verifyLink(email, token) { const { error } = await sb.auth.verifyOtp({ email, token, type: 'email_change' }); if (error) throw error; },
-    async sendLogin(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } }); if (error) throw error; },
-    async verifyLogin(email, token) {
-      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) throw error;
+    // E-posta + şifre: e-posta gönderilmez (Supabase'de "Confirm email" kapalı olmalı)
+    async linkEmail(email, password) { await ensureAuth(); const { data: d, error } = await sb.auth.updateUser({ email, password }); if (error) throw error; const u = d && d.user; return { done: !!(u && u.email === email), pending: !!(u && u.new_email) }; },
+    async login(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error;
       const { data: r, error: e2 } = await sb.rpc('my_group'); if (e2) throw e2;
       const row = Array.isArray(r) ? r[0] : r; if (!row) return null;
       group = { id: row.id, code: row.code }; LS.set('rutin.group', group); me = row.slot || null; if (me) LS.set('rutin.me.' + group.id, me);

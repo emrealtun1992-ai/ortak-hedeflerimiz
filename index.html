@@ -279,10 +279,10 @@ body.planning #newBtn{display:none!important}
     <label>Grup kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
     <label>Adınız<input id="oName2" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oJoin">Katıl</button></div>
-  <div class="box" id="onbMail"><h2>E-postayla giriş</h2><span class="note" style="margin:0">Hesabınıza daha önce e-posta eklediyseniz, başka bir telefonda buradan girin.</span>
-    <label>E-posta<input id="oMail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></label>
-    <label id="oOtpL" hidden>E-postanıza gelen kod<input id="oOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label>
-    <button type="button" id="oMailGo">Kod gönder</button></div>
+  <div class="box" id="onbMail"><h2>E-postayla giriş</h2><span class="note" style="margin:0">Hesabınıza daha önce e-posta ve şifre eklediyseniz, başka bir telefonda buradan girin.</span>
+    <label>E-posta<input id="oMail" type="email" autocomplete="username" inputmode="email" placeholder="ornek@mail.com"></label>
+    <label>Şifre<input id="oPass" type="password" autocomplete="current-password"></label>
+    <button type="button" id="oMailGo">Giriş yap</button></div>
   <div class="box" id="onbCode" hidden><h2>Grubunuz hazır</h2><span class="note" style="margin:0">Birlikte takip etmek istediğiniz kişiye bu kodu gönderin. Uygulamayı açınca “Grup kodum var” bölümüne yazacak.</span>
     <div id="oCodeShow" style="font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;padding:12px 0;font-variant-numeric:tabular-nums"></div>
     <button type="button" id="oShare">Kodu gönder</button>
@@ -300,8 +300,8 @@ body.planning #newBtn{display:none!important}
       <p class="note" id="accTxt" style="margin:0"></p>
       <div id="accForm" style="display:grid;gap:10px">
         <label>E-posta<input id="accMail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></label>
-        <label id="accOtpL" hidden>E-postanıza gelen kod<input id="accOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label>
-        <div class="btns" style="justify-content:flex-start"><button type="button" class="pri" id="accGo">Kod gönder</button><button type="button" class="ghost" id="accRe" hidden>Kodu yeniden gönder</button></div>
+        <label>Şifre (en az 8 karakter)<input id="accPass" type="password" autocomplete="new-password" minlength="8"></label>
+        <div class="btns" style="justify-content:flex-start"><button type="button" class="pri" id="accGo">Hesabımı koru</button></div>
       </div></section>
     <section class="sbox">
     <h2>Grup kodu</h2>
@@ -1119,26 +1119,23 @@ const mailOk=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
 const authErr=e=>{const m=String(e&&(e.message||e.code)||'').toLowerCase();
   if(/rate|too many|security purposes/.test(m))return 'Çok sık e-posta istendi. Biraz bekleyip tekrar deneyin.';
   if(/already|registered|exists/.test(m))return 'Bu e-posta başka bir hesapta kayıtlı. O hesaba girmek için uygulamayı yeni bir telefonda açıp “E-postayla giriş”i kullanın.';
-  if(/expired|invalid|token/.test(m))return 'Kod yanlış ya da süresi dolmuş. E-postadaki son kodu yazın veya yeni kod isteyin.';
+  if(/invalid login|credentials/.test(m))return 'E-posta ya da şifre yanlış.';
+  if(/password/.test(m))return 'Şifre çok kısa ya da zayıf. En az 8 karakter kullanın.';
   if(/signups not allowed|not found|user/.test(m))return 'Bu e-postayla kayıtlı bir hesap bulunamadı.';
   return 'İşlem yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'};
-let accStep='mail';
 async function renderAcc(){
   const sec=$('accSec');if(!AppStore.cloud||!AppStore.group||!(window.APP_CONFIG||{}).emailLogin){sec.hidden=true;return}sec.hidden=false;
   const a=await AppStore.account().catch(()=>null);
-  if(a&&a.email&&!a.anon){$('accTxt').textContent='✅ Hesabınız e-postayla korunuyor: '+a.email+'. Başka bir telefonda “E-postayla giriş” ile aynı hesaba girebilirsiniz.';$('accForm').hidden=true;return}
+  if(a&&a.email&&!a.anon){$('accTxt').textContent='✅ Hesabınız korunuyor: '+a.email+'. Başka bir telefonda açılışta “E-postayla giriş”e bu e-posta ve şifreyle girebilirsiniz.';$('accForm').hidden=true;return}
   $('accForm').hidden=false;
-  $('accTxt').textContent='Hesabınız şu an yalnızca bu telefonda. Telefon değişir ya da uygulama silinirse verilerinize geri dönemezsiniz. E-postanızı ekleyin; verileriniz ve grubunuz aynen kalır.';
-  $('accOtpL').hidden=accStep!=='code';$('accRe').hidden=accStep!=='code';$('accGo').textContent=accStep==='code'?'Onayla':'Kod gönder';
+  $('accTxt').textContent=a&&a.pending?'E-postanıza bir onay bağlantısı gönderildi; bağlantıya tıklayınca hesabınız korunur.':'Hesabınız şu an yalnızca bu telefonda. Telefon değişir ya da uygulama silinirse verilerinize geri dönemezsiniz. E-posta ve şifre ekleyin; verileriniz ve grubunuz aynen kalır. Şifrenizi bir yere not edin.';
 }
-$('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').value.trim();
+$('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').value.trim(),pw=$('accPass').value;
   if(!mailOk(m)){$('accMail').focus();toast('Geçerli bir e-posta yazın');return}
+  if(pw.length<8){$('accPass').focus();toast('Şifre en az 8 karakter olmalı');return}
   b.disabled=true;
-  try{if(accStep==='mail'){await AppStore.linkEmail(m);accStep='code';toast('Kod e-postanıza gönderildi');renderAcc();setTimeout(()=>$('accOtp').focus(),50)}
-    else{const c=$('accOtp').value.replace(/\D/g,'');if(c.length<6){$('accOtp').focus();return}await AppStore.verifyLink(m,c);accStep='mail';toast('Hesabınız e-postayla korunuyor');renderAcc()}}
+  try{const r=await AppStore.linkEmail(m,pw);toast(r.done?'Hesabınız korunuyor':'Onay bağlantısı e-postanıza gönderildi');$('accPass').value='';renderAcc()}
   catch(e){console.error(e);toast(authErr(e))}finally{b.disabled=false}});
-$('accRe').addEventListener('click',async()=>{const m=$('accMail').value.trim();try{await AppStore.linkEmail(m);toast('Yeni kod gönderildi')}catch(e){toast(authErr(e))}});
-$('accMail').addEventListener('input',()=>{if(accStep==='code'){accStep='mail';renderAcc()}});
 /* ---------- Sekmeler (kişiye göre) ---------- */
 const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JSON.parse(v)}catch(e){}
   return{hedef:goals.length>0,kitap:books.length>0}};
@@ -1210,17 +1207,14 @@ function onboarding(){
       finally{$('oCreate').disabled=false}
     };
     if(!AppStore.cloud||!(window.APP_CONFIG||{}).emailLogin)$('onbMail').hidden=true;
-    let oStep='mail';
     $('oMailGo').onclick=async()=>{
-      const m=$('oMail').value.trim();if(!mailOk(m)){$('oMail').focus();onbErr('Geçerli bir e-posta yazın.');return}
+      const m=$('oMail').value.trim(),pw=$('oPass').value;if(!mailOk(m)){$('oMail').focus();onbErr('Geçerli bir e-posta yazın.');return}
+      if(!pw){$('oPass').focus();return}
       $('oMailGo').disabled=true;onbErr('');
-      try{if(oStep==='mail'){await AppStore.sendLogin(m);oStep='code';$('oOtpL').hidden=false;$('oMailGo').textContent='Giriş yap';setTimeout(()=>$('oOtp').focus(),50)}
-        else{const c=$('oOtp').value.replace(/\D/g,'');if(c.length<6){$('oOtp').focus();return}
-          const g=await AppStore.verifyLogin(m,c);if(!g){onbErr('Giriş yapıldı ama bu hesaba bağlı bir grup bulunamadı. Yeni grup kurabilir ya da grup koduyla katılabilirsiniz.');return}
-          $('onb').hidden=true;resolve();}}
+      try{const g=await AppStore.login(m,pw);if(!g){onbErr('Giriş yapıldı ama bu hesaba bağlı bir grup bulunamadı. Yeni grup kurabilir ya da grup koduyla katılabilirsiniz.');return}
+        $('onb').hidden=true;resolve();}
       catch(e){console.error(e);onbErr(authErr(e))}finally{$('oMailGo').disabled=false}
     };
-    $('oMail').oninput=()=>{if(oStep==='code'){oStep='mail';$('oOtpL').hidden=true;$('oMailGo').textContent='Kod gönder'}};
     $('oJoin').onclick=async()=>{
       const code=$('oCode').value.trim(),name=$('oName2').value.trim();
       if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Grup kodunu eksiksiz yazın.');return}
