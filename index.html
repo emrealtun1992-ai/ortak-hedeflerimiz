@@ -149,7 +149,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .chk[data-p=b]{border-color:color-mix(in srgb,var(--pb) 45%,transparent);color:var(--pb)}
 .chk[data-p=a].y{background:var(--pa);border-color:var(--pa);color:#fff}.chk[data-p=b].y{background:var(--pb);border-color:var(--pb);color:#fff}
 .chk:not(.y){font-size:16px;font-weight:900}.chk[data-p="_"]:not(.y){color:var(--mute)}
-.chks{display:flex;gap:6px;flex:none}
+.chks{display:flex;gap:6px;flex:none}.chk.ro{opacity:.55;width:34px;height:34px;min-height:34px;font-size:14px}
 .task .tx{flex:1;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
 .task.ok .tx b{text-decoration:line-through;opacity:.7}
 .task .tx small{display:block;color:var(--mute);font-size:13px}
@@ -179,6 +179,12 @@ td.ok{color:var(--done);font-weight:900}
 .mini{height:8px;background:var(--track);border-radius:99px;overflow:hidden;min-width:70px;margin-top:4px}.mini i{display:block;height:100%;background:var(--fill)}
 tr.done .mini i{background:var(--done)}
 tfoot td{font-weight:900}
+.mlist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.mlist li{display:flex;align-items:center;gap:10px;background:var(--track);border-radius:16px;padding:8px 10px}
+.mlist .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--pa);color:#fff;font-weight:900;flex:none}
+.mlist .b .av{background:var(--pb)}
+.mlist .nm{flex:1;font-weight:800}.mlist .nm small{display:block;color:var(--mute);font-weight:700}
+.mlist button{min-height:38px;font-size:14px;background:var(--card);color:var(--band)}
 .pp{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .pcard{background:var(--card);box-shadow:var(--sh);border-radius:24px;padding:16px;margin-bottom:14px;display:grid;gap:10px}
 .pcard b{font-size:18px}
@@ -254,12 +260,14 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       <hr style="border:0;border-top:2px solid var(--line);width:100%;margin-top:14px">
     </section>
     <h2>Kullananlar</h2>
-    <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">İsimleri değiştir</button></div>
+    <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">Profili düzenle</button></div>
     <hr style="border:0;border-top:2px solid var(--line);width:100%">
+    <section id="memSec" hidden><h2>Üyeler</h2><ul class="mlist" id="mList"></ul><p class="note" id="mNote" style="margin:6px 0 0"></p>
+    <hr style="border:0;border-top:2px solid var(--line);width:100%"></section>
     <h2>Aile kodu</h2>
     <p class="note" id="gTxt" style="margin:0">Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.</p>
     <div class="code" id="gCode"></div>
-    <div class="btns"><button type="button" id="gCopy">Kodu kopyala</button></div>
+    <div class="btns"><button type="button" class="ghost" id="gNew" hidden>Kodu yenile</button><button type="button" id="gCopy">Kodu kopyala</button></div>
     <hr style="border:0;border-top:2px solid var(--line);width:100%">
     <p class="note" style="margin:0">Bu telefonu gruptan çıkarabilirsiniz. Veriler silinmez, kodla yeniden katılabilirsiniz.</p>
     <div class="btns"><button type="button" class="ghost" id="gLeave">Bu telefonda gruptan çık</button><button type="submit" class="pri">Kapat</button></div>
@@ -409,6 +417,16 @@ const COLS=[['#e8533f','Mercan'],['#3d6fd8','Mavi'],['#0f9d8a','Turkuaz'],['#e08
 let look={ea:'',eb:'',ca:'#e8533f',cb:'#3d6fd8'};
 let names={a:'',b:''},sCol=null,aiSumCtl=null;
 let wCol=null,weekly=[],plan=null,aiCtl=null,sampleFn=null;
+const ME=()=>AppStore.cloud?AppStore.me:null;
+const stats=new Map();let statsBusy=new Set(),statsTimer=null;
+function fetchStats(key){if(!ME()||statsBusy.has(key))return;statsBusy.add(key);AppStore.weekStats(key).then(r=>{stats.set(key,r||[]);statsBusy.delete(key);render()}).catch(()=>{statsBusy.delete(key)})}
+function refreshStats(){clearTimeout(statsTimer);statsTimer=setTimeout(()=>{stats.clear();fetchStats(keyOf(wOff));if(tab==='rapor')fetchStats(keyOf(wOff-1))},700)}
+function statFor(p,key,day){
+  if(!ME()||p===ME()||p==='_'){const list=day===undefined?tasks:tasks.filter(t=>Number(t.day)===day);return slotStat(list,key,p)}
+  const rows=stats.get(key);if(!rows){fetchStats(key);const list=(day===undefined?tasks:tasks.filter(t=>Number(t.day)===day)).filter(t=>!isP(t.who));return slotStat(list,key,p)}
+  let tot=0,dn=0,m=0,tm=0;for(const r of rows){if(r.slot!==p||(day!==undefined&&Number(r.day)!==day))continue;tot+=r.total;dn+=r.done;m+=r.mins;tm+=r.total_mins}
+  return {tot,dn,m,tm,p:tot?Math.round(dn/tot*100):0};
+}
 let scope='all',books=[],bCol=null,editBook=null,openBook=null;
 const isP=x=>x==='a'||x==='b';
 const inScope=x=>scope==='all'||(scope===''?!isP(x.who):x.who===scope);
@@ -436,7 +454,9 @@ function renderProgram(){
   const {key,dates}=weekInfo(),e=dates[6];
   $('wLbl').textContent=(wOff===0?'Bu hafta · ':'')+dates[0].getDate()+(dates[0].getMonth()!==e.getMonth()?' '+MONTHS[dates[0].getMonth()]:'')+'–'+e.getDate()+' '+MONTHS[e.getMonth()];
   const vis=tasks.filter(inScope);
-  const all=vis.length,S=slotStat(vis,key,isP(scope)?scope:undefined),dnM=S.m,totM=S.tm,p=S.p;
+  let S=slotStat(vis,key,isP(scope)?scope:undefined);
+  if(ME()&&scope==='all'){const xs=people().map(q=>statFor(q,key));const tot=xs.reduce((a,x)=>a+x.tot,0),dn=xs.reduce((a,x)=>a+x.dn,0);S={tot,dn,m:xs.reduce((a,x)=>a+x.m,0),tm:xs.reduce((a,x)=>a+x.tm,0),p:tot?Math.round(dn/tot*100):0}}
+  const all=vis.length,dnM=S.m,totM=S.tm,p=S.p;
   setSum('%'+p,wOff===0?'bu hafta tamamlandı':'o hafta tamamlandı',S.dn+'/'+S.tot,'yapılan görev',dur(dnM)||'0 dk',totM?'/ '+dur(totM)+' süre':'tamamlanan süre',p);
   const byDay=DAYS.map((_,i)=>vis.filter(t=>Number(t.day)===i).sort((a,b)=>(a.created||0)-(b.created||0)));
   heroPeople(key);
@@ -462,7 +482,7 @@ function renderProgram(){
       <div class="top"><div><h3>${DAYS[i]}${i===tIdx?' <span class="tag">Bugün</span>':''}</h3><span class="chip">${dates[i].getDate()} ${MONTHS[dates[i].getMonth()]}${ts.length?' · '+d+'/'+D.tot+' yapıldı':''}</span></div>${ts.length?`<div class="pct">%${dp}</div>`:''}</div>
       ${ts.length?`<div class="bar"><i style="width:${dp}%"></i></div>`:''}
       <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
-        <div class="chks">${slots(t).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}</div>
+        <div class="chks">${slots(t).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}</div>
         <div class="tx"><b>${esc(t.name)}</b>${t.goal&&weekly.find(w=>w.id===t.goal)?`<span class="tag">hedef</span>`:''}${whoTag(t)?`<span class="tag">${esc(whoTag(t))}</span>`:''}${t.mins?`<small>${esc(dur(t.mins))}</small>`:''}</div>
         ${canWrite?'<button type="button" class="ed" data-a="tedit">Düzenle</button>':''}</div>`}).join('')}</div>
       ${canWrite?`<div class="qa"><input data-day="${i}" class="qin" maxlength="80" placeholder="Görev yazın, örn. 30 dk kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}">Ekle</button></div>`:''}
@@ -504,6 +524,7 @@ async function quickAdd(day){
 }
 const busy=new Set();
 async function toggle(id,p){
+  if(ME()&&p!==ME()){toast('Sadece kendi işaretinizi değiştirebilirsiniz');return}
   const t=tasks.find(x=>x.id===id);if(!t||busy.has(id))return;
   const {key}=weekInfo(),v=!doneBy(t,key,p),cur=t.done&&t.done[key];busy.add(id);
   const obj=cur===true?Object.fromEntries(slots(t).map(q=>[q,true])):{...(cur&&typeof cur==='object'?cur:{})};obj[p]=v;
@@ -643,7 +664,7 @@ $('plan').addEventListener('click',async e=>{
 });
 
 /* ---------- Kişiler + haftalık özet ---------- */
-const whoOpts=cur=>{const ps=people();if(ps[0]==='_')return '<option value="">İkimiz</option>';
+const whoOpts=cur=>{const ps0=people();if(ps0[0]==='_')return '<option value="">İkimiz</option>';const ps=ME()?ps0.filter(p=>p===ME()):ps0;
   return `<option value=""${!cur?' selected':''}>${ps.length>1?'İkimiz':'Herkes'}</option>`+ps.map(p=>`<option value="${p}"${cur===p?' selected':''}>Sadece ${esc(names[p])}</option>`).join('')};
 let peopleEdit=false;
 const pIcon=p=>(p==='a'?look.ea:p==='b'?look.eb:'')||(names[p]||'?').charAt(0).toLocaleUpperCase('tr');
@@ -652,8 +673,12 @@ const emoSel=(id,cur)=>`<select id="${id}" aria-label="Simge"><option value="">B
 const colSel=(id,cur)=>`<select id="${id}" aria-label="Renk">${COLS.map(c=>`<option value="${c[0]}"${c[0]===cur?' selected':''}>${c[1]}</option>`).join('')}</select>`;
 function renderPeople(){
   const set=names.a||names.b;
-  if(set&&!peopleEdit){$('people').innerHTML=names.a&&names.b||!canWrite?'':`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">Eşinizin adını ekleyin</button></div>`;return}
+  if(set&&!peopleEdit){$('people').innerHTML=names.a&&names.b||!canWrite?'':ME()?`<div class="pline">Eşinizi davet edin: Ayarlar’daki aile kodunu gönderin.</div>`:`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">Eşinizin adını ekleyin</button></div>`;return}
   if(!canWrite){$('people').innerHTML='';return}
+  const mine=ME();
+  if(mine){$('people').innerHTML=`<div class="pcard"><b>Sizin profiliniz</b><span class="note" style="margin:0">Adınızı, simgenizi ve renginizi seçin. Eşiniz kendi profilini kendi telefonundan düzenler.</span>
+    <div class="pp"><label>Adınız<input id="nMe" maxlength="20" value="${esc(names[mine])}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEMe',look['e'+mine])}${colSel('nCMe',look['c'+mine])}</div></div>
+    <div class="btns">${set?'<button type="button" id="nCancel">Vazgeç</button>':''}<button type="button" class="pri" id="nSaveMe">Kaydet</button></div></div>`;return}
   $('people').innerHTML=`<div class="pcard"><b>Kimler kullanıyor?</b><span class="note" style="margin:0">Adınızı, size ait bir simge ve renk seçin. İşaretlerde ve raporlarda kimin ne yaptığı böylece hemen anlaşılır.</span>
     <div class="pp"><label>Sizin adınız<input id="nA" maxlength="20" value="${esc(names.a)}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEA',look.ea)}${colSel('nCA',look.ca)}</div></div>
     <div class="pp"><label>Eşinizin adı<input id="nB" maxlength="20" value="${esc(names.b)}" placeholder="Örn. Ayşe"></label><div class="row">${emoSel('nEB',look.eb)}${colSel('nCB',look.cb)}</div></div>
@@ -663,6 +688,9 @@ $('people').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='pEditN'){peopleEdit=true;renderPeople();$('nA')?.focus();return}
   if(b.id==='nCancel'){peopleEdit=false;renderPeople();return}
+  if(b.id==='nSaveMe'){const m=ME(),n=$('nMe').value.trim();if(!n){$('nMe').focus();return}peopleEdit=false;
+    try{await sCol.doc('people').update({[m]:n,['e'+m]:$('nEMe').value,['c'+m]:$('nCMe').value})}catch(err){try{await sCol.doc('people').set({...names,...look,[m]:n,['e'+m]:$('nEMe').value,['c'+m]:$('nCMe').value})}catch(e2){failed(e2);return}}
+    toast('Profiliniz kaydedildi');return}
   if(b.id==='nSave'){
     if(!sCol){status('Önce bir gruba katılın.',true);return}
     const a=$('nA').value.trim(),bb=$('nB').value.trim();if(!a&&!bb){$('nA').focus();return}
@@ -676,9 +704,9 @@ function renderSummary(){
   $('aiSumWrap').hidden=!sampleFn;
   const ps=people();
   $('sumBox').innerHTML=`<h2 class="sec">${wOff===0?'Bu hafta nasıl gidiyor?':'O hafta nasıl geçti?'}</h2><div class="sumg">`+ps.map(p=>{
-    const S=slotStat(tasks,key,p);
+    const S=statFor(p,key);
     const gs=weekly.map(g=>goalStat(g,key).per.find(x=>x.p===p)).filter(Boolean);
-    let best=-1,bp=-1;for(let i=0;i<7;i++){const D=slotStat(tasks.filter(t=>Number(t.day)===i),key,p);if(D.tot&&D.p>bp){bp=D.p;best=i}}
+    let best=-1,bp=-1;for(let i=0;i<7;i++){const D=statFor(p,key,i);if(D.tot&&D.p>bp){bp=D.p;best=i}}
     return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'İkimiz':pname(p))}</h3><div class="pct">%${S.p}</div></div>
       <div class="bar"><i style="width:${S.p}%"></i></div>
       <ul><li>${S.dn}/${S.tot} görev yapıldı${S.m?' · '+esc(dur(S.m)):''}</li>
@@ -709,13 +737,13 @@ Türkçe, sıcak ve samimi bir dille kısa bir hafta özeti yaz: en fazla 5 kıs
 const pLabel=p=>p==='_'?'İkimiz':pname(p);
 function dayReport(di,key){
   const ts=tasks.filter(t=>Number(t.day)===di).sort((a,b)=>(a.created||0)-(b.created||0));
-  return people().map(p=>{const mine=ts.filter(t=>slots(t).includes(p));const S=slotStat(mine,key,p);
-    return {p,S,items:mine.map(t=>({name:t.name,mins:t.mins,ok:doneBy(t,key,p)}))}});
+  return people().map(p=>{const mine=ts.filter(t=>slots(t).includes(p));const S=ME()&&p!==ME()?statFor(p,key,di):slotStat(mine,key,p);
+    return {p,S,hidden:!!(ME()&&p!==ME()),items:mine.map(t=>({name:t.name,mins:t.mins,ok:doneBy(t,key,p)}))}});
 }
 function weekReport(off){
   const key=keyOf(off);
-  return people().map(p=>{const S=slotStat(tasks,key,p);
-    const days=DAYS.map((_,i)=>slotStat(tasks.filter(t=>Number(t.day)===i),key,p));
+  return people().map(p=>{const S=statFor(p,key);
+    const days=DAYS.map((_,i)=>statFor(p,key,i));
     const gs=weekly.map(g=>({g,r:goalStat(g,key).per.find(x=>x.p===p)})).filter(x=>x.r);
     return {p,S,days,gs}});
 }
@@ -742,7 +770,7 @@ function renderReport(){
   <div class="sumg">${R.map(r=>`<div class="sumc"><div class="top"><h3>${esc(pLabel(r.p))}</h3><div class="pct">%${r.S.p}</div></div>
     <div class="bar"><i style="width:${r.S.p}%"></i></div>
     <div class="meta"><span>${r.S.dn}/${r.S.tot} görev</span><span>${esc(dur(r.S.m)||'0 dk')}${r.S.tm?' / '+esc(dur(r.S.tm)):''}</span></div>
-    ${r.items.length?`<ul class="rlist">${r.items.map(i=>`<li><span class="${i.ok?'y':'n'}">${i.ok?'✓':'○'}</span><span>${esc(i.name)}${i.mins?` <span class="n">${esc(dur(i.mins))}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="note" style="margin:8px 0 0">Bu gün için görev yok.</p>'}
+    ${r.hidden?'<p class="note" style="margin:8px 0 0">Kişisel görevleri gizli; yalnızca başarı oranı görünür.</p>':''}${r.items.length?`<ul class="rlist">${r.items.map(i=>`<li><span class="${i.ok?'y':'n'}">${i.ok?'✓':'○'}</span><span>${esc(i.name)}${i.mins?` <span class="n">${esc(dur(i.mins))}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="note" style="margin:8px 0 0">Bu gün için görev yok.</p>'}
   </div>`).join('')}</div>
   <div class="acts" style="margin-bottom:26px"><button type="button" data-share="gun">Günlük raporu paylaş</button></div>
   <h2 class="sec">Haftalık rapor <span>${esc($('wLbl').textContent)}</span></h2>
@@ -895,13 +923,13 @@ async function addProgress(id){
 /* ---------- Ortak ---------- */
 function renderSeg(){
   const ps=people();const show=ps[0]!=='_'&&tab!=='rapor';$('whoSeg').hidden=!show;if(!show){if(scope!=='all'&&ps[0]==='_')scope='all';return}
-  if(isP(scope)&&!ps.includes(scope))scope='all';
-  const opts=[['all','Hepsi',''],['','Ortak','o'],...ps.map(p=>[p,names[p],p])];
+  if(isP(scope)&&(!ps.includes(scope)||(ME()&&scope!==ME())))scope='all';
+  const opts=[['all','Hepsi',''],['','Ortak','o'],...ps.filter(p=>!ME()||p===ME()).map(p=>[p,ME()?names[p]+' (ben)':names[p],p])];
   $('whoSeg').innerHTML=opts.map(o=>`<button type="button" data-s="${o[0]}" class="${o[2]}${scope===o[0]?' on':''}">${o[0]==='all'?'':isP(o[0])&&look['e'+o[0]]?esc(look['e'+o[0]])+' ':'<span class="dot2"></span>'}${esc(o[1])}</button>`).join('');
 }
 function renderFocus(vis,key,byDay){
   if(wOff!==0||!vis.length||view!=='kart'){$('focus').innerHTML='';return}
-  const P=isP(scope)?scope:undefined,ti=todayIdx();
+  const P=isP(scope)?scope:(ME()&&scope==='all'?ME():undefined),ti=todayIdx();
   const T=slotStat(byDay[ti],key,P),W=slotStat(vis,key,P);
   let before=0;for(let i=0;i<ti;i++)before+=slotStat(byDay[i],key,P).tot;
   const expP=W.tot?Math.round((before+T.tot)/W.tot*100):0;
@@ -917,7 +945,7 @@ function renderFocus(vis,key,byDay){
 function heroPeople(key){
   const ps=people();if(ps[0]==='_'||isP(scope)){$('hPeople').innerHTML=isP(scope)?`<span class="${scope}"><i>${esc(pIcon(scope))}</i>${esc(names[scope])} · kişisel alan</span>`:'';return}
   const vis=tasks.filter(inScope);
-  $('hPeople').innerHTML=ps.map(p=>{const S=slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(names[p])} %${S.p}</span>`}).join('');
+  $('hPeople').innerHTML=ps.map(p=>{const S=ME()?statFor(p,key):slotStat(vis,key,p);return `<span class="${p}"><i>${esc(pIcon(p))}</i>${esc(names[p])} %${S.p}</span>`}).join('');
 }
 function render(){
   const now=new Date();$('hDate').textContent=DAYS[todayIdx()]+', '+now.getDate()+' '+MONTHS[now.getMonth()];
@@ -973,7 +1001,7 @@ function onboarding(){
     const done=async(name,slot)=>{
       const pref=AppStore.db.collection('settings').doc('people');
       const snap=await getOnce(pref);const cur=snap.exists?snap.data():{a:'',b:''};
-      if(name){if(slot==='a'&&!cur.a)cur.a=name;else if(slot==='b'||cur.a){if(!cur.b&&cur.a!==name)cur.b=name}else cur.a=name;
+      if(name){if(AppStore.cloud&&(slot==='a'||slot==='b'))cur[slot]=name;else if(slot==='a'&&!cur.a)cur.a=name;else if(slot==='b'||cur.a){if(!cur.b&&cur.a!==name)cur.b=name}else cur.a=name;
         if(cur.a!==(snap.exists?snap.data().a:'')||cur.b!==(snap.exists?snap.data().b:''))await pref.set({...cur,a:cur.a||'',b:cur.b||''}).catch(()=>{})}
       $('onb').hidden=true;resolve();
     };
@@ -989,7 +1017,7 @@ function onboarding(){
       if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Aile kodunu eksiksiz yazın.');return}
       if(!name){$('oName2').focus();return}
       $('oJoin').disabled=true;onbErr('');
-      try{await AppStore.joinGroup(code);await done(name,'b')}
+      try{await AppStore.joinGroup(code);await done(name,AppStore.me||'b')}
       catch(e){console.error(e);onbErr(/bulunamadi/.test(String(e&&e.message))?'Bu kodla bir grup bulunamadı. Kodu kontrol edin.':'Katılamadınız. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
       finally{$('oJoin').disabled=false}
     };
@@ -1000,9 +1028,30 @@ $('gearBtn').addEventListener('click',()=>{
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
   $('gCode').hidden=!(g&&g.code);$('gCopy').hidden=!(g&&g.code);
   $('gTxt').textContent=g&&g.code?'Eşiniz uygulamayı açıp “Aile kodum var” bölümüne bu kodu yazınca aynı programı görürsünüz.':'Bu sürüm verileri yalnızca bu telefonda saklar; ortak kullanım için çevrim içi sürüm gerekir.';
-  renderNotif();
+  renderNotif();renderMembers();
   $('dlgG').showModal();
 });
+let rmArm=null;
+async function renderMembers(){
+  if(!ME()){$('memSec').hidden=true;return}
+  $('memSec').hidden=false;$('mNote').textContent='';
+  let ms=[];try{ms=await AppStore.members()}catch(e){$('mList').innerHTML='';$('mNote').textContent='Üye listesi şu an alınamadı.';return}
+  const owner=ms.some(m=>m.me&&m.role==='owner');
+  $('mList').innerHTML=ms.map(m=>`<li class="${esc(m.slot)}"><span class="av">${esc(isP(m.slot)?pIcon(m.slot):'?')}</span><span class="nm">${esc(isP(m.slot)?names[m.slot]||'İsimsiz':'Üye')}${m.me?' (siz)':''}<small>${m.role==='owner'?'Grup sahibi':'Üye'}</small></span>${owner&&!m.me?`<button type="button" data-rm="${esc(m.user_id)}" data-slot="${esc(m.slot)}">${rmArm===m.user_id?'Emin misiniz?':'Gruptan çıkar'}</button>`:''}</li>`).join('');
+  $('mNote').textContent=owner?(ms.length<2?'Eşiniz aile koduyla katılınca burada görünür.':'Çıkardığınız kişinin kişisel görevleri silinir ve aile kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
+  $('gNew').hidden=!owner;
+}
+$('mList').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-rm]');if(!b)return;
+  if(rmArm!==b.dataset.rm){rmArm=b.dataset.rm;renderMembers();setTimeout(()=>{if(rmArm===b.dataset.rm){rmArm=null;renderMembers()}},5000);return}
+  rmArm=null;b.disabled=true;
+  try{await AppStore.removeMember(b.dataset.rm);const sl=b.dataset.slot;
+    if(isP(sl)){try{await sCol.doc('people').update({[sl]:'',['e'+sl]:''})}catch(e){}}
+    const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');
+    toast('Üye çıkarıldı, aile kodu yenilendi');refreshStats();renderMembers()}
+  catch(err){console.error(err);$('mNote').textContent='Çıkarılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';b.disabled=false}
+});
+$('gNew').addEventListener('click',async()=>{try{const c=await AppStore.newCode();$('gCode').textContent=c.replace(/(.{4})(.+)/,'$1 $2');toast('Yeni aile kodu oluşturuldu; eski kod artık çalışmaz')}catch(e){toast('Kod yenilenemedi')}});
 $('gNames').addEventListener('click',()=>{$('dlgG').close();tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');peopleEdit=true;renderPeople();render();scrollTo(0,0);$('nA')?.focus()});
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
 let leaveArm=false;
@@ -1022,7 +1071,7 @@ async function renderNotif(){
   const sec=$('notif');if(!AppStore.cloud||!AppStore.group){sec.hidden=true;return}
   sec.hidden=false;
   $('nHour').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${String(h).padStart(2,'0')}:00</option>`).join('');
-  const ps=people();$('nWho').innerHTML=(ps[0]==='_'?'':ps.map(p=>`<option value="${p}">${esc(names[p])}</option>`).join(''))+'<option value="">Herkes</option>';
+  const ps=ME()?[ME()]:people();$('nWho').innerHTML=(ps[0]==='_'?'':ps.map(p=>`<option value="${p}">${esc(names[p])}</option>`).join(''))+(ME()?'':'<option value="">Herkes</option>');
   const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   if(!can||(isIOS&&!standalone)){$('nForm').hidden=true;
     $('nTxt').textContent=isIOS?'iPhone’da bildirim için önce uygulamayı ana ekrana ekleyin: Safari’de paylaş simgesi > Ana Ekrana Ekle. Sonra uygulamayı ana ekrandaki simgeden açıp buraya tekrar gelin.':'Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome ile açmayı deneyin.';return}
@@ -1059,7 +1108,7 @@ let scrolled=false;
 (async()=>{
   const t=setTimeout(()=>status('Verilere şu an ulaşılamıyor; bağlantı gelince kendiliğinden yenilenecek.',true),10000);
   const ok=await AppStore.init();
-  if(!ok){clearTimeout(t);await onboarding();}
+  if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir aile koduyla katılabilirsiniz.'}await onboarding();}
   db=AppStore.db;
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');
   bCol=db.collection('books');
@@ -1074,7 +1123,8 @@ let scrolled=false;
     const vals=[...document.querySelectorAll('.qin')].map(x=>[x.dataset.day,x.value]);render();
     for(const [d,v] of vals){const x=document.querySelector(`.qin[data-day="${d}"]`);if(x)x.value=v}
     if(q){const x=document.querySelector(`.qin[data-day="${q.d}"]`);if(x){x.focus({preventScroll:true});try{x.setSelectionRange(q.p,q.p)}catch(e){}}}};
-  tCol.onSnapshot(snap=>{
+  if(ME()){refreshStats();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStats()});setInterval(()=>{if(!document.hidden)refreshStats()},60000)}
+  tCol.onSnapshot(snap=>{if(ME())refreshStats();
     tasks=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));
     if(!snap.metadata.fromCache){loaded.t=true;ready()}
     if(!typing())keepRender();

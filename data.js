@@ -14,7 +14,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const merge = (a, b) => { for (const k in b) { const v = b[k]; if (v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], v); else a[k] = clone(v); } return a; };
 
-  let sb = null, group = LS.get('rutin.group'), data = {}, synced = false, channel = null;
+  let me = null, removed = false, sb = null, group = LS.get('rutin.group'), data = {}, synced = false, channel = null;
   const subs = new Set();
   const cacheKey = () => 'rutin.cache.' + (group ? group.id : 'x');
   const emit = () => { LS.set(cacheKey(), data); for (const f of subs) { try { f(); } catch (e) { console.error(e); } } };
@@ -105,7 +105,15 @@
       if (!group) return false;
       data = LS.get(cacheKey()) || {};
       if (!cloud) { synced = true; return true; }
-      try { await ensureAuth(); listen(); await fetchAll(); } catch (e) { console.warn('Bağlantı yok, kayıtlı veri gösteriliyor', e); }
+      try {
+        await ensureAuth();
+        const { data: sl, error: se } = await sb.rpc('my_slot', { g: group.id });
+        if (!se) {
+          if (!sl) { removed = true; LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {}; return false; }
+          me = sl; LS.set('rutin.me.' + group.id, sl);
+        } else me = LS.get('rutin.me.' + group.id);
+        listen(); await fetchAll();
+      } catch (e) { me = LS.get('rutin.me.' + group.id); console.warn('Bağlantı yok, kayıtlı veri gösteriliyor', e); }
       document.addEventListener('visibilitychange', () => { if (!document.hidden && group) fetchAll().catch(() => {}); });
       window.addEventListener('online', () => { if (group) fetchAll().catch(() => {}); });
       return true;
@@ -116,7 +124,7 @@
       const { data: r, error } = await sb.rpc('create_group');
       if (error) throw error;
       const row = Array.isArray(r) ? r[0] : r;
-      group = { id: row.id, code: row.code }; LS.set('rutin.group', group);
+      group = { id: row.id, code: row.code }; LS.set('rutin.group', group); me = 'a'; LS.set('rutin.me.' + group.id, 'a');
       listen(); await fetchAll(); return group;
     },
     async joinGroup(code) {
@@ -126,6 +134,7 @@
       const { data: r, error } = await sb.rpc('join_group', { p_code: clean });
       if (error) throw error;
       group = { id: r, code: clean }; LS.set('rutin.group', group);
+      try { const { data: sl } = await sb.rpc('my_slot', { g: r }); me = sl || null; if (me) LS.set('rutin.me.' + r, me); } catch (e) {}
       listen(); await fetchAll(); return group;
     },
     async leaveGroup() {
@@ -133,6 +142,12 @@
       LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {};
     },
     codeAlphabet: ALPH,
+    get me() { return me; },
+    get removed() { return removed; },
+    async members() { const { data: r, error } = await sb.rpc('list_members', { g: group.id }); if (error) throw error; return r || []; },
+    async removeMember(uid) { const { error } = await sb.rpc('remove_member', { g: group.id, p_user: uid, p_delete_data: true }); if (error) throw error; await fetchAll(); },
+    async newCode() { const { data: c, error } = await sb.rpc('new_group_code', { g: group.id }); if (error) throw error; group.code = c; LS.set('rutin.group', group); return c; },
+    async weekStats(wk) { if (!cloud || !group) return null; const { data: r, error } = await sb.rpc('group_week_stats', { g: group.id, wk }); if (error) throw error; return r || []; },
     async vapidKey() { if (!cloud) return null; await ensureAuth(); const { data: k, error } = await sb.rpc('vapid_public_key'); if (error) throw error; return k || null; },
     async getSub(endpoint) { if (!cloud || !group) return null; const { data: r } = await sb.from('push_subs').select('person,hour,daily,weekly').eq('endpoint', endpoint).maybeSingle(); return r || null; },
     async saveSub(sub, prefs) {
