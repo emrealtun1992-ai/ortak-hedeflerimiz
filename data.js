@@ -1,0 +1,136 @@
+/* Veri katmanı: Supabase (ortak, aile kodlu) ya da bu telefonda yerel kayıt.
+   Sayfanın geri kalanı küçük bir "db" arayüzü kullanır:
+   db.collection(ad).onSnapshot(cb) / .doc(id).set|update|delete|onSnapshot */
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const cloud = !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase);
+  const LS = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+  const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rid = (n = 16) => { const a = crypto.getRandomValues(new Uint8Array(n)); return Array.from(a, x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const merge = (a, b) => { for (const k in b) { const v = b[k]; if (v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) merge(a[k], v); else a[k] = clone(v); } return a; };
+
+  let sb = null, group = LS.get('rutin.group'), data = {}, synced = false, channel = null;
+  const subs = new Set();
+  const cacheKey = () => 'rutin.cache.' + (group ? group.id : 'x');
+  const emit = () => { LS.set(cacheKey(), data); for (const f of subs) { try { f(); } catch (e) { console.error(e); } } };
+
+  async function ensureAuth() {
+    const { data: s } = await sb.auth.getSession();
+    if (s && s.session) return s.session.user;
+    const { data: r, error } = await sb.auth.signInAnonymously();
+    if (error) throw error;
+    return r.user;
+  }
+  async function fetchAll() {
+    const rows = []; let from = 0;
+    for (;;) {
+      const { data: page, error } = await sb.from('items').select('col,id,data').eq('group_id', group.id).range(from, from + 999);
+      if (error) throw error;
+      rows.push(...page); if (page.length < 1000) break; from += 1000;
+    }
+    const d = {};
+    for (const r of rows) (d[r.col] = d[r.col] || {})[r.id] = r.data;
+    data = d; synced = true; emit();
+  }
+  function listen() {
+    if (channel) sb.removeChannel(channel);
+    channel = sb.channel('g-' + group.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: 'group_id=eq.' + group.id }, p => {
+        const row = p.eventType === 'DELETE' ? p.old : p.new;
+        if (!row || !row.col) { fetchAll().catch(() => {}); return; }
+        if (p.eventType === 'DELETE') { if (data[row.col]) delete data[row.col][row.id]; }
+        else (data[row.col] = data[row.col] || {})[row.id] = row.data;
+        emit();
+      })
+      .subscribe(st => { if (st === 'SUBSCRIBED') fetchAll().catch(() => {}); });
+  }
+
+  async function write(col, id, value) {
+    const before = data[col] && data[col][id];
+    if (value === null) { if (data[col]) delete data[col][id]; }
+    else (data[col] = data[col] || {})[id] = clone(value);
+    emit();
+    if (!cloud) return;
+    try {
+      const q = value === null
+        ? sb.from('items').delete().eq('group_id', group.id).eq('col', col).eq('id', id)
+        : sb.from('items').upsert({ group_id: group.id, col, id, data: value, updated_at: new Date().toISOString() });
+      const { error } = await q;
+      if (error) throw error;
+    } catch (e) {
+      if (before === undefined) { if (data[col]) delete data[col][id]; } else (data[col] = data[col] || {})[id] = before;
+      emit();
+      throw { code: 'unavailable', message: String(e && e.message || e) };
+    }
+  }
+
+  function snapOf(col, id) {
+    const v = data[col] && data[col][id];
+    return { id, exists: v !== undefined, data: () => (v === undefined ? undefined : clone(v)), metadata: { fromCache: !synced } };
+  }
+  function docRef(col, id) {
+    id = id || rid();
+    return {
+      id,
+      set: d => write(col, id, d),
+      update: d => { const cur = data[col] && data[col][id]; if (cur === undefined) return Promise.reject({ code: 'invalid_argument' }); return write(col, id, merge(clone(cur), d)); },
+      delete: () => write(col, id, null),
+      onSnapshot(cb) { const f = () => cb(snapOf(col, id)); subs.add(f); setTimeout(f, 0); return () => subs.delete(f); },
+    };
+  }
+  const db = {
+    collection(col) {
+      return {
+        doc: id => docRef(col, id),
+        onSnapshot(cb) {
+          const f = () => cb({ docs: Object.keys(data[col] || {}).map(id => snapOf(col, id)), metadata: { fromCache: !synced } });
+          subs.add(f); setTimeout(f, 0); return () => subs.delete(f);
+        },
+      };
+    },
+  };
+
+  window.AppStore = {
+    cloud,
+    db,
+    get group() { return group; },
+    async init() {
+      if (cloud) { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } }); }
+      if (!group) return false;
+      data = LS.get(cacheKey()) || {};
+      if (!cloud) { synced = true; return true; }
+      try { await ensureAuth(); listen(); await fetchAll(); } catch (e) { console.warn('Bağlantı yok, kayıtlı veri gösteriliyor', e); }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && group) fetchAll().catch(() => {}); });
+      window.addEventListener('online', () => { if (group) fetchAll().catch(() => {}); });
+      return true;
+    },
+    async createGroup() {
+      if (!cloud) { group = { id: rid(), code: '' }; LS.set('rutin.group', group); synced = true; return group; }
+      await ensureAuth();
+      const { data: r, error } = await sb.rpc('create_group');
+      if (error) throw error;
+      const row = Array.isArray(r) ? r[0] : r;
+      group = { id: row.id, code: row.code }; LS.set('rutin.group', group);
+      listen(); await fetchAll(); return group;
+    },
+    async joinGroup(code) {
+      if (!cloud) throw new Error('local');
+      await ensureAuth();
+      const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const { data: r, error } = await sb.rpc('join_group', { p_code: clean });
+      if (error) throw error;
+      group = { id: r, code: clean }; LS.set('rutin.group', group);
+      listen(); await fetchAll(); return group;
+    },
+    async leaveGroup() {
+      if (cloud && group) { try { await sb.rpc('leave_group', { p_group: group.id }); } catch (e) {} if (channel) sb.removeChannel(channel); }
+      LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {};
+    },
+    codeAlphabet: ALPH,
+  };
+})();
