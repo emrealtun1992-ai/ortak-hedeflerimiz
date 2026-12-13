@@ -279,7 +279,8 @@ body.planning #newBtn{display:none!important}
     <label>Grup kodu<input id="oCode" maxlength="12" placeholder="Örn. K7M2QX9P" autocapitalize="characters" autocomplete="off"></label>
     <label>Adınız<input id="oName2" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oJoin">Katıl</button></div>
-  <div class="box" id="onbMail"><h2>E-postayla giriş</h2><span class="note" style="margin:0">Hesabınıza daha önce e-posta ve şifre eklediyseniz, başka bir telefonda buradan girin.</span>
+  <button type="button" id="onbMailOpen" style="margin-top:16px;background:rgba(255,255,255,.18);color:#fff;width:100%">Başka cihazdaki rutinlerimi buraya taşı</button>
+  <div class="box" id="onbMail" hidden><h2>Rutinlerimi buraya taşı</h2><span class="note" style="margin:0">Eski cihazınızda Ayarlar > “Rutinlerimi başka cihaza taşı” bölümünde belirlediğiniz e-posta ve şifreyi yazın. Bunu yalnızca bir kez yaparsınız; sonra uygulama hep kendiliğinden açılır.</span>
     <label>E-posta<input id="oMail" type="email" autocomplete="username" inputmode="email" placeholder="ornek@mail.com"></label>
     <label>Şifre<input id="oPass" type="password" autocomplete="current-password"></label>
     <button type="button" id="oMailGo">Giriş yap</button>
@@ -304,12 +305,12 @@ body.planning #newBtn{display:none!important}
     <div class="shead"><h2>Ayarlar</h2><button type="submit" class="pri" autofocus>Kapat</button></div>
     <section class="sbox"><h2>Profiliniz</h2><p class="note" style="margin:0">Adınızı, simgenizi ve renginizi değiştirin.</p>
     <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">Profili düzenle</button></div></section>
-    <section class="sbox" id="accSec" hidden><h2>Hesabınız</h2>
+    <section class="sbox" id="accSec" hidden><h2>Rutinlerimi başka cihaza taşı</h2>
       <p class="note" id="accTxt" style="margin:0"></p>
       <div id="accForm" style="display:grid;gap:10px">
         <label>E-posta<input id="accMail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></label>
         <label>Şifre (en az 8 karakter)<input id="accPass" type="password" autocomplete="new-password" minlength="8"></label>
-        <div class="btns" style="justify-content:flex-start"><button type="button" class="pri" id="accGo">Hesabımı koru</button></div>
+        <div class="btns" style="justify-content:flex-start"><button type="button" class="pri" id="accGo">Kaydet</button></div>
         <p class="note" id="accMsg" role="status" hidden style="margin:0;padding:10px 12px;border-radius:12px;font-weight:700"></p>
       </div></section>
     <section class="sbox">
@@ -1128,7 +1129,7 @@ $('gUpd').addEventListener('click',async()=>{const b=$('gUpd');b.disabled=true;b
 const mailOk=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
 const authErr=e=>{const m=String(e&&(e.message||e.code)||'').toLowerCase();
   if(/rate|too many|security purposes/.test(m))return 'Çok sık e-posta istendi. Biraz bekleyip tekrar deneyin.';
-  if(/already|registered|exists/.test(m))return 'Bu e-posta başka bir hesapta kayıtlı. O hesaba girmek için uygulamayı yeni bir telefonda açıp “E-postayla giriş”i kullanın.';
+  if(/already|registered|exists/.test(m))return 'Bu e-posta başka bir hesapta kayıtlı. Rutinleri o hesaptan almak için yeni cihazda “Başka cihazdaki rutinlerimi buraya taşı”yı kullanın.';
   if(/invalid login|credentials/.test(m))return 'E-posta ya da şifre yanlış.';
   if(/password/.test(m))return 'Şifre çok kısa ya da zayıf. En az 8 karakter kullanın.';
   if(/signups not allowed|not found|user/.test(m))return 'Bu e-postayla kayıtlı bir hesap bulunamadı.';
@@ -1136,9 +1137,9 @@ const authErr=e=>{const m=String(e&&(e.message||e.code)||'').toLowerCase();
 async function renderAcc(){
   const sec=$('accSec');if(!AppStore.cloud||!AppStore.group||!(window.APP_CONFIG||{}).emailLogin){sec.hidden=true;return}sec.hidden=false;
   const a=await AppStore.account().catch(()=>null);
-  if(a&&a.email&&!a.anon){$('accTxt').textContent='✅ Hesabınız korunuyor: '+a.email+'. Başka bir telefonda açılışta “E-postayla giriş”e bu e-posta ve şifreyle girebilirsiniz.';$('accForm').hidden=true;return}
+  if(a&&a.email&&!a.anon){$('accTxt').textContent='✅ Hazır: '+a.email+'. Yeni bir cihazda uygulamayı açıp “Başka cihazdaki rutinlerimi buraya taşı”ya basın ve bu e-posta ile şifreyi yazın. Bu cihazda hiçbir şey sormaz, uygulama her zamanki gibi kendiliğinden açılır.';$('accForm').hidden=true;return}
   $('accForm').hidden=false;
-  $('accTxt').textContent=a&&a.pending?'E-postanıza bir onay bağlantısı gönderildi; bağlantıya tıklayınca hesabınız korunur.':'Hesabınız şu an yalnızca bu telefonda. Telefon değişir ya da uygulama silinirse verilerinize geri dönemezsiniz. E-posta ve şifre ekleyin; verileriniz ve grubunuz aynen kalır. Şifrenizi bir yere not edin.';
+  $('accTxt').textContent=a&&a.pending?'E-postanıza bir onay bağlantısı gönderildi; bağlantıya tıklayınca taşıma hazır olur.':'Uygulama her açılışta kendiliğinden giriş yapar, şifre sormaz. Telefon değiştirirseniz ya da uygulamayı silerseniz rutinlerinizi taşıyabilmek için bir e-posta ve şifre belirleyin. Bunlar yalnızca yeni cihazda bir kez sorulur.';
 }
 const accMsg=(t,ok)=>{const x=$('accMsg');x.hidden=!t;x.textContent=t||'';x.style.background=ok?'color-mix(in srgb,var(--done) 18%,transparent)':'color-mix(in srgb,var(--band) 15%,transparent)';x.style.color=ok?'var(--ink)':'var(--band)'};
 $('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').value.trim(),pw=$('accPass').value;
@@ -1146,9 +1147,9 @@ $('accGo').addEventListener('click',async()=>{const b=$('accGo'),m=$('accMail').
   if(pw.length<8){$('accPass').focus();accMsg('Şifre en az 8 karakter olmalı.');return}
   b.disabled=true;b.textContent='Kaydediliyor…';accMsg('');
   try{const r=await AppStore.linkEmail(m,pw);$('accPass').value='';
-    if(r.done){toast('Hesabınız korunuyor');await renderAcc();accMsg('✅ Tamam! Hesabınız '+m+' ile korunuyor.',true)}
-    else{accMsg('📧 '+m+' adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıklayınca hesabınız korunur (gereksiz klasörüne de bakın).',true)}}
-  catch(e){console.error(e);accMsg(authErr(e))}finally{b.disabled=false;b.textContent='Hesabımı koru'}});
+    if(r.done){toast('Kaydedildi');await renderAcc()}
+    else{accMsg('📧 '+m+' adresine bir onay e-postası gönderildi. E-postadaki bağlantıya tıklayınca taşıma hazır olur (gereksiz klasörüne de bakın).',true)}}
+  catch(e){console.error(e);accMsg(authErr(e))}finally{b.disabled=false;b.textContent='Kaydet'}});
 /* ---------- Şifre yenileme (e-postadaki bağlantıdan gelince) ---------- */
 function showPwRecovery(){if(!$('dlgPw').open){$('pwMsg').hidden=true;$('pwNew').value='';$('dlgPw').showModal()}}
 window.addEventListener('pw-recovery',showPwRecovery);
@@ -1227,7 +1228,8 @@ function onboarding(){
       catch(e){console.error(e);onbErr('Grup kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
       finally{$('oCreate').disabled=false}
     };
-    if(!AppStore.cloud||!(window.APP_CONFIG||{}).emailLogin)$('onbMail').hidden=true;
+    if(!AppStore.cloud||!(window.APP_CONFIG||{}).emailLogin){$('onbMail').hidden=true;$('onbMailOpen').hidden=true}
+    $('onbMailOpen').onclick=()=>{$('onbMail').hidden=false;$('onbMailOpen').hidden=true;$('oMail').focus()};
     $('oMailGo').onclick=async()=>{
       const m=$('oMail').value.trim(),pw=$('oPass').value;if(!mailOk(m)){$('oMail').focus();onbErr('Geçerli bir e-posta yazın.');return}
       if(!pw){$('oPass').focus();return}
