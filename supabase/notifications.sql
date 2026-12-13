@@ -46,11 +46,12 @@ grant execute on function public.vapid_public_key() to anon, authenticated;
 -- Her saat başı raporu gönderen görev (Edge Function'ı çağırır).
 -- PROJE_URL kısmını kendi proje adresinizle değiştirin.
 select cron.unschedule('send-reports') where exists (select 1 from cron.job where jobname = 'send-reports');
-select cron.schedule('send-reports', '0 * * * *', $$
+select cron.schedule('send-reports', '*/5 * * * *', $$
   select net.http_post(
     url := 'PROJE_URL/functions/v1/send-reports',
     headers := jsonb_build_object('Content-Type', 'application/json',
       'x-cron-secret', (select value from public.app_secrets where name = 'cron')),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
   );
 $$);
