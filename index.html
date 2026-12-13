@@ -171,7 +171,7 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .qa2{display:flex;gap:6px;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:2px 2px 2px 12px}.qa2 input{border:0;background:transparent;min-height:44px;padding:0;flex:1}.qa2 input:focus{outline:none}.qa2 button{min-height:40px;width:40px;padding:0;border-radius:11px;font-size:20px;flex:none}
 .qdur{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:8px;font-size:13px;color:var(--mute);font-weight:700}.qdur button{min-height:34px;padding:0 9px;font-size:13px;white-space:nowrap;flex:none;border-radius:999px;background:var(--track);color:var(--ink)}.qdur button.on{background:var(--band);color:#fff}
 .qbox{border:2px dashed var(--line);border-radius:16px;padding:4px 6px 8px;margin:10px 0 6px}.qbox:focus-within{border-style:solid;border-color:var(--band)}
-.qbox .qa2{border:0;padding:0 0 0 8px}.qdur span{flex:none}.qbox .qdur{margin-top:2px;padding-left:6px}
+.qbox .qa2{border:0;padding:0 0 0 8px}.qbox .qdur{flex-wrap:wrap;overflow:visible}.qdur span{flex:none}.qbox .qdur{margin-top:2px;padding-left:6px}
 .qa2 button.off{opacity:.45}.qdur.warn span{color:var(--band)}.qdur.warn button:not(.on){box-shadow:0 0 0 2px var(--band) inset}
 .qmsg{margin:6px 0 0 8px;font-size:13px;font-weight:800;color:var(--band)}
 .qa{display:flex;gap:8px}.qa input{flex:1}.qa button{flex:none}
@@ -330,7 +330,7 @@ body.planning #newBtn{display:none!important}
   <h1>Rutinlerim</h1>
   <p>Günlük rutinlerinizi ve hedeflerinizi takip edin. İsterseniz bir hedefi başkasıyla ortak yürütün.</p>
   <div class="box" id="onbNew"><h2>Başlayalım</h2><span class="note" style="margin:0" id="onbNewTxt">Adınızı yazın, hemen başlayın. Ortak hedef için birini davet etmek isterseniz sonra Ayarlar’dan yaparsınız.</span>
-    <label>Adınız<input id="oName" maxlength="20" placeholder="Örn. Emre" autocomplete="given-name"></label>
+    <label>Adınız<input id="oName" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oCreate">Başla</button></div>
   <button type="button" id="onbJoinOpen" style="margin-top:16px;background:rgba(255,255,255,.18);color:#fff;width:100%">Davet kodum var</button>
   <div class="box" id="onbJoin" hidden><h2>Davet kodum var</h2><span class="note" style="margin:0">Sizi ortak hedefe davet eden kişi kodu size gönderir. Kod, onun uygulamasında Ayarlar’da yazar.</span>
@@ -372,7 +372,7 @@ body.planning #newBtn{display:none!important}
   <form method="dialog" id="formG" novalidate>
     <div class="shead"><h2>Ayarlar</h2><button type="submit" class="pri" autofocus>Kapat</button></div>
     <section class="sbox"><h2>Profiliniz</h2>
-    <label>Adınız<input id="gMe" maxlength="20" placeholder="Örn. Emre" autocomplete="given-name"></label>
+    <label>Adınız<input id="gMe" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <div class="row"><label>Simge<span id="gEW"></span></label><label>Renk<span id="gCW"></span></label></div>
     <div class="btns" style="justify-content:flex-start;align-items:center"><button type="button" class="pri" id="gMeSave">Kaydet</button><span class="note" id="gMeMsg" role="status" style="margin:0;font-weight:800"></span></div></section>
     <section class="sbox" id="accSec" hidden><h2>Rutinlerimi başka cihaza taşı</h2>
@@ -457,7 +457,7 @@ body.planning #newBtn{display:none!important}
     <div id="people"></div>
     <div id="sumBox"></div>
     <div class="aisum" id="aiSumWrap" hidden><button type="button" id="aiSumGo">Yapay zekâ haftamızı yorumlasın</button><p id="aiSumOut" class="note" hidden></p></div>
-    <h2 class="sec">Haftalık hedefler <span id="wgCount"></span></h2>
+    <h2 class="sec">Rutin hedeflerim <span id="wgCount"></span></h2>
     <ul id="wgList"></ul>
     <div class="ai" id="ai">
       <label for="wish">Ne yapmak istiyorsunuz? Yazın, yapay zekâ size haftalık rutin önersin.</label>
@@ -651,7 +651,7 @@ function renderProgram(){
   $('wLbl').textContent=(wOff===0?'Bu hafta · ':'')+dates[0].getDate()+(dates[0].getMonth()!==e.getMonth()?' '+MONTHS[dates[0].getMonth()]:'')+'–'+e.getDate()+' '+MONTHS[e.getMonth()];
   const vis=tasks.filter(inScope);
   let S=slotStat(vis,key,isP(scope)?scope:undefined);
-  if(ME()&&scope==='all'){const xs=people().map(q=>statFor(q,key));const tot=xs.reduce((a,x)=>a+x.tot,0),dn=xs.reduce((a,x)=>a+x.dn,0);S={tot,dn,m:xs.reduce((a,x)=>a+x.m,0),tm:xs.reduce((a,x)=>a+x.tm,0),p:tot?Math.round(dn/tot*100):0}}
+  if(ME()&&scope==='all')S=statFor(ME(),key);
   const all=vis.length,dnM=S.m,totM=S.tm,p=S.p;
   setSum('%'+p,wOff===0?'bu hafta tamamlandı':'o hafta tamamlandı',S.dn+'/'+S.tot,'yapılan görev',dur(dnM)||'0 dk',totM?'/ '+dur(totM)+' süre':'tamamlanan süre',p);
   const byDay=DAYS.map((_,i)=>vis.filter(t=>Number(t.day)===i).sort((a,b)=>(a.created||0)-(b.created||0)));
@@ -687,7 +687,7 @@ function renderProgram(){
 
     </li>`+(all?'':emptyProgram());
 }
-const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Bir gün seçip alttaki kutuya yazın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>👥 Birlikte yapılacaklar</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Üstten bir gün seçin, yukarıdaki kutuya görevinizi yazın, süresini seçip “+”ya basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
+const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Bir gün seçip alttaki kutuya yazın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>👥 Birlikte yapılacaklar</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Üstten bir gün seçin, yukarıdaki kutuya görevinizi yazın, süresini seçip “+”ya basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Spor 1 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
 
 function tDqR(){const m=Math.round((num($('tDur').value)||0)*($('tUnit').value==='sa'?60:1));$('tDq').innerHTML=QD.map(x=>`<button type="button" data-m="${x}" class="${m===x?'on':''}">${dur(x)}</button>`).join('')}
 function openTask(t,day){
@@ -747,13 +747,13 @@ function goalStat(g,key){
     const done=mine.filter(t=>doneBy(t,key,p)).length,target=Math.max(1,Math.min(mine.length,Number(g.target)||mine.length));
     return {p,done,target,ok:done>=target,pc:Math.min(100,Math.round(done/target*100))}}).filter(Boolean);
   const pc=per.length?Math.round(per.reduce((s,x)=>s+x.pc,0)/per.length):0;
-  return {linked,per,done:per.reduce((s,x)=>s+x.done,0),target:per.reduce((s,x)=>s+x.target,0)||1,p:pc,ok:per.length>0&&per.every(x=>x.ok)};
+  return {linked,per,idle:per.length===0,done:per.reduce((s,x)=>s+x.done,0),target:per.reduce((s,x)=>s+x.target,0)||1,p:pc,ok:per.length>0&&per.every(x=>x.ok)};
 }
 function renderWeekly(){
   const key=keyOf(wOff);
   const wv=weekly.filter(inScope);
   const st=wv.map(g=>[g,goalStat(g,key)]);
-  $('wgCount').textContent=wv.length?`· ${st.filter(x=>x[1].ok).length}/${wv.length} yakalandı`:'';
+  const act=st.filter(x=>!x[1].idle);$('wgCount').textContent=act.length?`· ${act.filter(x=>x[1].ok).length}/${act.length} yakalandı`:'';
   $('wgList').hidden=!wv.length;
   $('wgList').innerHTML=st.map(([g,s])=>{
     const cw=ymd(monday(0));let dots='';
@@ -761,7 +761,7 @@ function renderWeekly(){
     let streak=0;for(let o=wOff-1;o>wOff-60;o--){if(g.created&&new Date(g.created)>new Date(monday(o).getTime()+7*864e5))break;if(goalStat(g,keyOf(o)).ok)streak++;else break}
     if(s.ok)streak++;
     return `<li class="g${s.ok?' done':''}" data-gid="${esc(g.id)}">
-      <div class="top"><div><h3>${icT(g)}${esc(g.name)}</h3><span class="chip">${s.per.length>1||(s.per[0]&&s.per[0].p!=='_')?s.per.map(x=>esc(pname(x.p))+' '+x.done+'/'+x.target+(x.ok?' ✓':'')).join(' · '):s.done+'/'+s.target+' seans'}${s.ok?' · Bu hafta yakalandı!':''}${streak>1?' · '+streak+' haftadır üst üste':''}</span></div><div class="pct">%${s.p}</div></div>
+      <div class="top"><div><h3>${icT(g)}${esc(g.name)}</h3><span class="chip">${s.idle?'Bu hafta günü kalmadı · gelecek hafta başlar':s.per.length>1||(s.per[0]&&s.per[0].p!=='_')?s.per.map(x=>esc(pname(x.p))+' '+x.done+'/'+x.target+(x.ok?' ✓':'')).join(' · '):s.done+'/'+s.target+' seans'}${s.ok?' · Bu hafta yakalandı!':''}${streak>1?' · '+streak+' haftadır üst üste':''}</span></div><div class="pct">%${s.p}</div></div>
       <div class="bar"><i style="width:${s.p}%"></i></div>
       ${s.linked.length?`<div class="meta"><span>${esc(s.linked.slice().sort((a,b)=>a.day-b.day).map(t=>DS[t.day]+(t.mins?' '+dur(t.mins):'')).join(' · '))}</span></div>`:''}
       ${dots?`<div class="dots">Önceki haftalar: ${dots}</div>`:''}
@@ -787,7 +787,7 @@ function renderPlan(){
     <div><b style="font-size:15px">Hangi günler?</b>
       <div class="dchips" style="margin-top:6px">${DS.map((d,i)=>`<button type="button" data-day="${i}" class="${plan.days.includes(i)?'on':''}" aria-pressed="${plan.days.includes(i)}">${d}</button>`).join('')}</div>
       <div class="dquick" style="margin-top:6px"><button type="button" class="ghost" data-q="all">Her gün</button><button type="button" class="ghost" data-q="wd">Hafta içi</button><button type="button" class="ghost" data-q="we">Hafta sonu</button></div></div>
-    <label>Ne kadar süre?<input id="pMins" value="${esc(plan.mins)}" placeholder="Örn. 30 dk ya da 2 saat (boş bırakabilirsiniz)"></label>
+    <label>Ne kadar süre?<input id="pMins" value="${esc(plan.mins)}" placeholder="Örn. 30 dk ya da 2 saat"></label>
     <div class="durq">${[['15 dk',15],['30 dk',30],['45 dk',45],['1 saat',60],['2 saat',120]].map(x=>`<button type="button" class="ghost" data-m="${x[0]}">${x[0]}</button>`).join('')}</div>
 
     ${n>1?`<label>Haftada kaç gün yapınca hedef tutmuş sayılsın?<select id="pTarget">${Array.from({length:n},(_,i)=>`<option value="${i+1}"${i+1===tg?' selected':''}>${i+1===n?n+' günün hepsi':(i+1)+' gün'}</option>`).join('')}</select></label>`:''}
@@ -854,14 +854,15 @@ $('plan').addEventListener('click',async e=>{
   if(b.id==='pSave'){
     readPlan();
     const name=plan.name.trim(),mins=minsIn(plan.mins);
-    if(!name){$('pName').focus();return}
+    if(!name){$('pName').focus();toast('Rutinin adını yazın');return}
     if(!plan.days.length){toast('En az bir gün seçin');return}
+    if(!mins){$('pMins').focus();toast('Rutinin süresini yazın ya da seçin');return}
     const lk=tasks.filter(t=>t.goal===plan.editId);
     const rows=plan.days.map(d=>{const prev=lk.find(t=>t.day===d);return{id:prev&&prev.id,day:d,name,mins}});
     const target=Math.max(1,Math.min(rows.length,Math.round(num(plan.target))||rows.length));
     const old=plan.editId?weekly.find(x=>x.id===plan.editId):null;
     const gid=plan.editId||wCol.doc().id;
-    b.disabled=true;
+    b.disabled=true;b.textContent='Kaydediliyor…';
     try{
       const who=plan.who||'';
       await wCol.doc(gid).set({name,icon:plan.icon||'',target,who,wish:plan.wish||old?.wish||'',created:old?.created||Date.now()});
@@ -874,7 +875,7 @@ $('plan').addEventListener('click',async e=>{
       for(const t of tasks.filter(t=>t.goal===gid&&!keep.has(t.id)))await tCol.doc(t.id).delete();
       showPlan(null);$('wish').value='';aiMsg('');
       toast(old?'Rutin güncellendi':'Rutin programınıza eklendi');
-    }catch(err){b.disabled=false;failed(err)}
+    }catch(err){b.disabled=false;b.textContent=plan&&plan.editId?'Kaydet':'Programa ekle';failed(err)}
   }
 });
 
@@ -894,10 +895,10 @@ function renderPeople(){
   if(!canWrite){$('people').innerHTML='';return}
   const mine=ME();
   if(mine){$('people').innerHTML=`<div class="pcard"><b>Sizin profiliniz</b><span class="note" style="margin:0">Adınızı, simgenizi ve renginizi seçin. Gruptaki diğer kişi kendi profilini kendi telefonundan düzenler.</span>
-    <div class="pp"><label>Adınız<input id="nMe" maxlength="20" value="${esc(names[mine])}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEMe',look['e'+mine])}${colSel('nCMe',look['c'+mine])}</div></div>
+    <div class="pp"><label>Adınız<input id="nMe" maxlength="20" value="${esc(names[mine])}" placeholder="Adınız"></label><div class="row">${emoSel('nEMe',look['e'+mine])}${colSel('nCMe',look['c'+mine])}</div></div>
     <div class="btns">${set?'<button type="button" id="nCancel">Vazgeç</button>':''}<button type="button" class="pri" id="nSaveMe">Kaydet</button></div></div>`;return}
   $('people').innerHTML=`<div class="pcard"><b>Kimler kullanıyor?</b><span class="note" style="margin:0">Adınızı, size ait bir simge ve renk seçin. İşaretlerde ve raporlarda kimin ne yaptığı böylece hemen anlaşılır.</span>
-    <div class="pp"><label>Sizin adınız<input id="nA" maxlength="20" value="${esc(names.a)}" placeholder="Örn. Emre"></label><div class="row">${emoSel('nEA',look.ea)}${colSel('nCA',look.ca)}</div></div>
+    <div class="pp"><label>Sizin adınız<input id="nA" maxlength="20" value="${esc(names.a)}" placeholder="Adınız"></label><div class="row">${emoSel('nEA',look.ea)}${colSel('nCA',look.ca)}</div></div>
     <div class="pp"><label>İkinci kişinin adı<input id="nB" maxlength="20" value="${esc(names.b)}" placeholder="Adı"></label><div class="row">${emoSel('nEB',look.eb)}${colSel('nCB',look.cb)}</div></div>
     <div class="btns">${set?'<button type="button" id="nCancel">Vazgeç</button>':''}<button type="button" class="pri" id="nSave">Kaydet</button></div></div>`;
 }
@@ -922,11 +923,11 @@ function renderSummary(){
   const ps=people();
   $('sumBox').innerHTML=`<h2 class="sec">${wOff===0?'Bu hafta nasıl gidiyor?':'O hafta nasıl geçti?'}</h2><div class="sumg">`+ps.map(p=>{
     const S=statFor(p,key);
-    const gs=weekly.map(g=>goalStat(g,key).per.find(x=>x.p===p)).filter(Boolean);
+    const gs=weekly.map(g=>goalStat(g,key)).filter(r=>!r.idle).map(r=>r.per.find(x=>x.p===p)).filter(Boolean);
     let best=-1,bp=-1;for(let i=0;i<7;i++){const D=statFor(p,key,i);if(D.tot&&D.p>bp){bp=D.p;best=i}}
-    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'Siz':pname(p))}</h3><div class="pct">%${S.p}</div></div>
+    return `<div class="sumc"><div class="top"><h3>${esc(p==='_'?'Siz':pname(p))}</h3><div class="pct">${S.tot?'%'+S.p:'—'}</div></div>
       <div class="bar"><i style="width:${S.p}%"></i></div>
-      <ul><li>${S.dn}/${S.tot} görev yapıldı${S.m?' · '+esc(dur(S.m)):''}</li>
+      <ul><li>${S.tot?'':'Bu hafta henüz rutini yok · '}${S.dn}/${S.tot} görev yapıldı${S.m?' · '+esc(dur(S.m)):''}</li>
       ${gs.length?`<li>${gs.filter(x=>x.ok).length}/${gs.length} haftalık hedef yakalandı</li>`:''}
       ${best>=0&&bp>0?`<li>En iyi gün: ${DAYS[best]} (%${bp})</li>`:''}</ul></div>`}).join('')+'</div>';
 }
@@ -993,7 +994,7 @@ function renderReport(){
   const best=days.filter(x=>x.i<=ti&&x.tot).sort((a,b)=>b.p-a.p||b.dn-a.dn)[0];
   const weak=rs.filter(x=>x.p<100&&x.tot>=2).sort((a,b)=>a.p-b.p)[0];
   const line=[d===null?(wOff===0?'Haftanın sonunda geçen haftayla karşılaştıracağım.':''):d>0?`Geçen haftadan ${d} puan öndesiniz.`:d<0?`Geçen haftanın ${-d} puan gerisindesiniz.`:'Geçen haftayla aynı tempodasınız.',
-    full?`${full} günün tamamını bitirdiniz.`:'',weak?`En çok aksayan: ${weak.name}.`:rs.length?'Tüm rutinleri aksatmadan yaptınız!':''].filter(Boolean).join(' ');
+    full?`${full} günün tamamını bitirdiniz.`:'',weak?`En çok aksayan: ${weak.name}.`:rs.length&&rs.every(x=>x.p===100)?'Tüm rutinleri aksatmadan yaptınız!':''].filter(Boolean).join(' ');
   const others=ps.length>1?W.filter(x=>x.p!==P):[];
   const R=dayReport(rDay,key),me=R.find(r=>r.p===P)||R[0];
   let h=`<div class="rhero">
@@ -1012,7 +1013,7 @@ function renderReport(){
   </div>
   ${rs.length?`<h2 class="sec">Rutinleriniz <span>${wOff===0?'bugüne kadar':'o hafta'}</span></h2>
   <div class="rday rr">${rs.map((x,i)=>`<div class="rrt"><div class="t"><b>${esc(x.name)}</b>${i===0&&x.p===100?'<span class="tag ok">⭐ En istikrarlı</span>':weak&&x===weak?'<span class="tag warn">Biraz ilgi istiyor</span>':''}</div><span class="bar"><i style="width:${x.p}%"></i></span><small>${x.dn}/${x.tot} gün${x.m?' · '+esc(dur(x.m)):''}</small></div>`).join('')}</div>`:''}
-  ${w.gs.length?`<h2 class="sec">Haftalık hedefler</h2><div class="rday rr">${w.gs.map(x=>`<div class="rrt"><div class="t"><b>${esc(x.g.name)}</b>${x.r.ok?'<span class="tag ok">✓ Tamam</span>':''}</div><span class="bar"><i style="width:${Math.min(100,Math.round(x.r.done/Math.max(1,x.r.target)*100))}%"></i></span><small>${x.r.done}/${x.r.target}</small></div>`).join('')}</div>`:''}
+  ${w.gs.length?`<h2 class="sec">Rutin hedeflerim</h2><div class="rday rr">${w.gs.map(x=>`<div class="rrt"><div class="t"><b>${esc(x.g.name)}</b>${x.r.ok?'<span class="tag ok">✓ Tamam</span>':''}</div><span class="bar"><i style="width:${Math.min(100,Math.round(x.r.done/Math.max(1,x.r.target)*100))}%"></i></span><small>${x.r.done}/${x.r.target}</small></div>`).join('')}</div>`:''}
   <div class="rshare"><button type="button" data-share="gun">↗ Günü paylaş</button><button type="button" data-share="hafta">↗ Haftayı paylaş</button></div>`;
   $('report').innerHTML=h;
 }
@@ -1117,8 +1118,8 @@ function renderGoals(){
       <div class="top"><div><h3>${icOf(g)}${esc(g.name)}</h3><span class="chip">${isPer(g)?`<span class="gw">${esc(FREQ.find(f=>f[0]===g.freq)[3])}</span>`:''}${esc(catName(g.cat))}${when?' · '+esc(when):''}</span></div><div class="pct">%${p}</div></div>
       ${contribBar(g,p)}
       ${Array.isArray(g.days)&&g.days.length?`<div class="dchips gdays">${g.days.map(d=>{const dt=ymd(new Date(monday(0).getTime()+d*864e5)),on=!!(g.ticks&&g.ticks[dt]),pre=!on&&g.created&&dt<ymd(new Date(g.created));return `<button type="button" data-a="gtick" data-dt="${dt}" class="${on?'on':''}${pre?' pre':''}" aria-pressed="${on}"${canWrite&&!pre?'':' disabled'} title="${pre?'Hedef bu günden sonra eklendi':''}">${on?'✓':DS[d]}</button>`}).join('')}</div>`:''}
-      <div class="meta"><span>${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
-      ${h?`<div class="hist">Son güncelleme: ${esc(h.d)} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
+      <div class="meta"><span>${setT?`Şu an <strong>${nf.format(curOf(g))}${u}</strong> · hedef ${nf.format(Number(g.target)||0)}${u}`:`${fw?esc(fw[2])+': ':''}<strong>${nf.format(curOf(g))}</strong> / ${nf.format(Number(g.target)||0)}${u}`}</span><span>${p===100?(fw?esc(fw[2])+' tamam!':'Tamamlandı, tebrikler!'):'Kalan: '+nf.format(left)+u}</span></div>
+      ${h?`<div class="hist">Son güncelleme: ${esc(fmtD(h.d))} · ${h.v>=0?'+':''}${nf.format(Number(h.v)||0)}${u}</div>`:''}
       ${canWrite?(openAdd===g.id?`<div class="quick"><input id="qIn" inputmode="decimal" placeholder="${setT?'Bugünkü değer, örn. 83,5':'Ne kadar eklendi? (eksi için -)'}" aria-label="${setT?'Yeni değer':'Eklenecek miktar'}"><button type="button" class="pri" data-a="qsave">Ekle</button><button type="button" class="ghost" data-a="qcancel">Vazgeç</button></div>`
         :`<div class="acts"><button type="button" class="pri add" data-a="add">+ İlerleme ekle</button><button type="button" data-a="edit">Düzenle</button></div>`):''}
     </li>`};
@@ -1145,7 +1146,7 @@ function renderMt(){const m=MT.find(x=>x.k===fMt)||MT[0];const u=fMt==='ozel'?$(
   if(gun)$('fDays').innerHTML=DS.map((d,i)=>`<button type="button" data-fd="${i}" class="${fDays.includes(i)?'on':''}" aria-pressed="${fDays.includes(i)}">${d}</button>`).join('');
   $('fCurL').textContent=(per?fw[2]+' şimdiye kadar':fMt==='ozel'?'Şu an':m.cur)+(u?' ('+u+')':'');$('fTargetL').textContent=(per?fw[3]+' hedef':fMt==='ozel'?'Ulaşmak istediğiniz':m.tg)+(u?' ('+u+')':'');
   $('fCur').placeholder='Örn. '+m.ec;$('fTarget').placeholder='Örn. '+m.et;
-  $('fHelp').textContent=gun?'Seçtiğiniz günlerde hedef kartında o günün kutusuna tik atarsınız; her tik 1 gün sayılır.':per?`${fw[3]} hedef: sayaç ${fFreq==='gunluk'?'her gün':fFreq==='haftalik'?'her pazartesi':'her ayın başında'} sıfırdan başlar. Örneğin ${fFreq==='gunluk'?'günde 10.000 adım':fFreq==='haftalik'?'haftada 2 kitap':'ayda 3.000 ₺ birikim'}.`:m.ex}
+  $('fHelp').textContent=gun?'Seçtiğiniz günlerde hedef kartında o günün kutusuna tik atarsınız; her tik 1 gün sayılır.':per?`${fw[3]} hedef: sayaç ${fFreq==='gunluk'?'her gün':fFreq==='haftalik'?'her pazartesi':'her ayın başında'} sıfırdan başlar. Örneğin ${fFreq==='gunluk'?'günde':fFreq==='haftalik'?'haftada':'ayda'} ${fMt==='para'?(fFreq==='gunluk'?'100':fFreq==='haftalik'?'500':'3.000')+' ₺':(fFreq==='aylik'?'4':fFreq==='haftalik'?'2':'1')+' '+(u||'adet')}.`:m.ex}
 $('fMt').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;fMt=b.dataset.k;if(fMt!=='ozel')$('fUnit').value='';renderMt();if(!editId)$('fCat').value=(MT.find(x=>x.k===fMt)||{}).cat||'diger';if(fMt==='ozel')$('fUnit').focus()});
 $('fFreq').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;fFreq=b.dataset.q;renderMt()});
 $('fDays').addEventListener('click',e=>{const b=e.target.closest('button[data-fd]');if(!b)return;const d=Number(b.dataset.fd);fDays=fDays.includes(d)?fDays.filter(x=>x!==d):[...fDays,d].sort();renderMt()});
@@ -1153,7 +1154,7 @@ $('fUnit').addEventListener('input',()=>{const i=$('fUnit'),v=i.value.replace(/[
 function openForm(g){
   editId=g?g.id:null;$('fTitle').textContent=g?'Hedefi düzenle':'Yeni hedef';$('fErr').hidden=true;$('fDel').hidden=!g;
   $('fName').value=g?g.name:'';$('fCat').value=g?(g.cat||'diger'):'diger';
-  fMt=g?mtOf(g):'para';fFreq=g&&g.freq?g.freq:'toplam';$('fCur').value=g?nf.format(curOf(g)):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
+  fMt=g?mtOf(g):'para';if(!g)$('fCat').value=(MT.find(x=>x.k==='para')||{}).cat||'diger';fFreq=g&&g.freq?g.freq:'toplam';$('fCur').value=g?nf.format(curOf(g)):'';$('fTarget').value=g?nf.format(Number(g.target)||0):'';
   fDays=g&&Array.isArray(g.days)?[...g.days]:[];$('fUnit').value=g&&mtOf(g)==='ozel'?(g.unit||''):'';$('fDue').value=g?(g.due||''):'';renderMt();
   {const me=ME()||'',cur=g?(g.who||''):me;$('fWho').innerHTML=`<option value="${me}"${isP(cur)?' selected':''}>🔒 Sadece ben</option><option value=""${!isP(cur)?' selected':''}>👥 Ortak hedef (grubumla)</option>`;$('fWhoL').hidden=!ME();$('fWhoN').hidden=people().length>1}
   $('dlg').showModal();
@@ -1234,7 +1235,7 @@ function render(){
   $('wgSec').hidden=tab!=='program';if(tab==='program'){renderWeekly();renderSummary()}
   $('week').hidden=tab!=='program';$('filters').hidden=tab!=='hedef'||$('filters').hidden;
   $('newBtn').textContent='+';$('newBtn').setAttribute('aria-label',tab==='program'?'Yeni görev':'Yeni hedef');
-  $('newBtn').hidden=!canWrite;
+  $('newBtn').hidden=!canWrite||tab==='program'; // Program'da görev, günün kutusundan ya da "Rutin oluştur"dan eklenir
   if(tab==='program'){$('filters').hidden=true;renderProgram()}else renderGoals();
 }
 function status(t,warn){$('status').textContent=t;$('status').className='note'+(warn?' warn':'')}
@@ -1261,8 +1262,10 @@ const authErr=e=>{const m=String(e&&(e.message||e.code)||'').toLowerCase();
   if(/already|registered|exists/.test(m))return 'Bu e-posta başka bir hesapta kayıtlı. Rutinleri o hesaptan almak için yeni cihazda “Başka cihazdaki rutinlerimi buraya taşı”yı kullanın.';
   if(/invalid login|credentials/.test(m))return 'E-posta ya da şifre yanlış.';
   if(/password/.test(m))return 'Şifre çok kısa ya da zayıf. En az 8 karakter kullanın.';
+  if(/invalid.*email|email.*invalid|unable to validate email|email address/.test(m))return 'Bu e-posta adresi kabul edilmedi. Yazımını kontrol edin ya da başka bir adres deneyin.';
   if(/signups not allowed|not found|user/.test(m))return 'Bu e-postayla kayıtlı bir hesap bulunamadı.';
-  return 'İşlem yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'};
+  if(/fetch|network|failed to|offline|timeout/.test(m)||!navigator.onLine)return 'İnternete bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+  return 'İşlem yapılamadı, tekrar deneyin. (Ayrıntı: '+String(e&&(e.message||e.code)||'bilinmiyor').slice(0,80)+')'};
 async function renderAcc(){
   const sec=$('accSec');if(!AppStore.cloud||!AppStore.group||!(window.APP_CONFIG||{}).emailLogin){sec.hidden=true;return}sec.hidden=false;
   const a=await AppStore.account().catch(()=>null);
@@ -1345,7 +1348,7 @@ function onboarding(){
       $('onb').hidden=true;resolve();
     };
     $('oCreate').onclick=async()=>{
-      const name=$('oName').value.trim();if(!name){$('oName').focus();return}
+      const name=$('oName').value.trim();if(!name){$('oName').focus();onbErr('Başlamak için adınızı yazın.');return}
       $('oCreate').disabled=true;onbErr('');
       try{await AppStore.createGroup();
         const code=AppStore.cloud&&AppStore.group&&AppStore.group.code;
@@ -1441,7 +1444,7 @@ function fillProfile(){const m=ME()||'a';$('gMe').value=names[m]||'';$('gEW').in
 $('gMeSave').addEventListener('click',async()=>{const m=ME()||'a',n=$('gMe').value.trim();if(!n){$('gMe').focus();$('gMeMsg').textContent='Adınızı yazın.';return}
   if(!sCol){$('gMeMsg').textContent='Önce uygulamayı başlatın.';return}
   const b=$('gMeSave');b.disabled=true;$('gMeMsg').textContent='Kaydediliyor…';
-  try{await sCol.doc('people').set({...names,...look,[m]:n,['e'+m]:$('gE').value,['c'+m]:$('gC').value});$('gMeMsg').textContent='✓ Kaydedildi';toast('Profiliniz kaydedildi')}
+  try{const upd={[m]:n,['e'+m]:$('gE').value,['c'+m]:$('gC').value};try{await sCol.doc('people').update(upd)}catch(e1){if(e1&&e1.code!=='invalid_argument')throw e1;await sCol.doc('people').set({...names,...look,...upd})}$('gMeMsg').textContent='✓ Kaydedildi';toast('Profiliniz kaydedildi')}
   catch(err){console.error(err);$('gMeMsg').textContent='Kaydedilemedi, internet bağlantınızı kontrol edin.'}finally{b.disabled=false}});
 $('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(AppStore.group.code);$('gCopy').textContent='Kopyalandı'}catch(e){$('gCopy').textContent='Kopyalanamadı, kodu elle yazın'}setTimeout(()=>$('gCopy').textContent='Kodu kopyala',2500)});
 let leaveArm=false;
