@@ -268,7 +268,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </div></div>
 
 <dialog id="dlgG" class="sheet">
-  <form method="dialog" id="formG">
+  <form method="dialog" id="formG" novalidate>
     <div class="shead"><h2>Ayarlar</h2><button type="submit" class="pri" autofocus>Kapat</button></div>
     <section class="sbox"><h2>Profiliniz</h2><p class="note" style="margin:0">Adınızı, simgenizi ve renginizi değiştirin.</p>
     <div class="btns" style="justify-content:flex-start"><button type="button" id="gNames">Profili düzenle</button></div></section>
@@ -283,7 +283,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       <h2>Bildirimler</h2>
       <p class="note" id="nTxt" style="margin:0 0 10px">Her akşam günün raporu, pazar akşamı da haftanın özeti telefonunuza gelsin.</p>
       <div id="nForm" class="nform">
-        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Saat<input id="nTime" type="time" step="300" value="21:00"></label></div>
+        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Saat<input id="nTime" type="time" value="21:00"></label></div>
         <label class="chkl"><input type="checkbox" id="nDaily" checked> Her gün günlük rapor</label>
         <label class="chkl"><input type="checkbox" id="nWeekly" checked> Pazar akşamı haftalık rapor</label>
         <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Bildirimleri kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
