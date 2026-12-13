@@ -1664,7 +1664,7 @@ const isAndroid=/Android/i.test(navigator.userAgent);
 function showInst(){
   const st=(n,t)=>`<li><span class="sn">${n}</span><span>${t}</span></li>`;
   let h;
-  if(isIOS)h=`<ol class="isteps">${st(1,'Safari’de alttaki <b>Paylaş</b> düğmesine dokunun <span class="ik">⬆︎</span>')}${st(2,'Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>’yi seçin <span class="ik">＋</span>')}${st(3,'Sağ üstteki <b>Ekle</b>’ye dokunun')}</ol><p class="note">iPhone’da bildirimler yalnızca ana ekrandan açınca çalışır. Chrome kullanıyorsanız bağlantıyı Safari’de açın.</p>`;
+  if(isIOS)h=`<ol class="isteps">${st(1,'Safari’de alttaki <b>Paylaş</b> düğmesine dokunun <span class="ik">⬆︎</span>')}${st(2,'Listeyi aşağı kaydırıp <b>Ana Ekrana Ekle</b>’yi seçin <span class="ik">＋</span>')}${st(3,'“<b>Web Uygulaması Olarak Aç</b>” anahtarı açık (yeşil) olsun, sonra sağ üstteki <b>Ekle</b>’ye dokunun')}</ol><p class="note">iPhone’da bildirimler yalnızca ana ekrandan açınca çalışır. Chrome kullanıyorsanız bağlantıyı Safari’de açın.</p>`;
   else if(instEvt)h=`<p class="note" style="margin:8px 0">Tek dokunuşla ekleyebilirsiniz:</p><button type="button" class="pri" id="instGo" style="width:100%">Ana ekrana ekle</button>`;
   else if(isAndroid)h=`<ol class="isteps">${st(1,'Chrome’da sağ üstteki <b>⋮</b> menüsüne dokunun')}${st(2,'<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>’yi seçin')}${st(3,'<b>Ekle</b>’ye dokunun')}</ol>`;
   else h=`<ol class="isteps">${st(1,'Bu bağlantıyı telefonunuzda açın')}${st(2,'iPhone: Safari › Paylaş › <b>Ana Ekrana Ekle</b>')}${st(3,'Android: Chrome › ⋮ › <b>Ana ekrana ekle</b>')}</ol>`;
@@ -1695,11 +1695,11 @@ async function renderNotif(){
   const ps=ME()?[ME()]:people();$('nWho').innerHTML=(ps[0]==='_'?'':ps.map(p=>`<option value="${p}">${esc(names[p])}</option>`).join(''))+(ME()?'':'<option value="">Herkes</option>');
   const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   if(!can||(isIOS&&!standalone)){$('nForm').hidden=true;
-    const iv=(navigator.userAgent.match(/OS (\d+)[_.](\d+)/)||[]).slice(1).map(Number),old=iv.length&&(iv[0]<16||(iv[0]===16&&iv[1]<4)),ver=iv.length?iv.join('.'):'';
+    const iv=(navigator.userAgent.match(/Version\/(2\d)\.(\d+)/)||navigator.userAgent.match(/OS (\d+)[_.](\d+)/)||[]).slice(1).map(Number),old=iv.length&&(iv[0]<16||(iv[0]===16&&iv[1]<4)),ver=iv.length?iv.join('.'):'';
     $('nTxt').textContent=!isIOS?'Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome ile açmayı deneyin.'
       :old?`Telefonunuzun iOS sürümü (${ver}) bildirimleri desteklemiyor. iOS 16.4 veya üstü gerekir: iPhone Ayarlar › Genel › Yazılım Güncelleme. Güncelledikten sonra uygulamayı ana ekrandaki simgeden açın.`
       :standalone?`Bu telefonda bildirimler açılamıyor (iOS ${ver}). Ana ekrandaki simgeyi silip Safari’den yeniden ekleyin: Safari’de uygulamayı açın › paylaş simgesi › Ana Ekrana Ekle. Sonra o simgeden açın.`
-      :'Uygulama şu an tarayıcının içinde açık, bu yüzden bildirim açılamıyor. Ana ekrandaki “Rutinlerim” simgesine dokunarak açın ve buraya tekrar gelin. Simge yoksa: Safari’de paylaş simgesi › Ana Ekrana Ekle. (WhatsApp gibi bir uygulamanın içinden açılan bağlantılarda bildirim çalışmaz.)';return}
+      :'Uygulama şu an Safari’nin içinde açılıyor, bu yüzden bildirim açılamıyor. Düzeltmek için: 1) Ana ekrandaki Rutinlerim simgesine basılı tutup “Uygulamayı Sil / Ana Ekrandan Kaldır” deyin. 2) Safari’de uygulamayı açın, paylaş simgesi › Ana Ekrana Ekle. 3) Açılan pencerede “Web Uygulaması Olarak Aç” anahtarı açık (yeşil) olsun, sonra Ekle. 4) Yeni simgeden açıp e-postanızla giriş yapın ve buradan bildirimleri açın.';return}
   $('nForm').hidden=false;$('nTxt').textContent='Her gün seçtiğiniz saatte günün raporu, seçtiğiniz gün de haftanın özeti telefonunuza gelsin.';
   const sub=await curSub(),saved=sub?await AppStore.getSub(sub.endpoint).catch(()=>null):null;
   $('nWDay').value=String(saved&&saved.week_day!=null?saved.week_day:6);renderWDays();$('nWTime').value=saved&&saved.week_hour!=null?String(saved.week_hour).padStart(2,'0')+':'+String(saved.week_minute||0).padStart(2,'0'):'21:00';
