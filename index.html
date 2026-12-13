@@ -289,8 +289,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     </section>
     <section class="sbox">
     <h2>Sekmeler</h2>
-    <p class="note" style="margin:0">Alttaki menüde yalnızca kullandığınız bölümler görünsün. Bu ayar sadece sizin telefonunuzu etkiler.</p>
-    <label class="tgl"><input type="checkbox" id="tabHedef"> Hedefler (birikim, kilo gibi büyük hedefler)</label>
+    <p class="note" style="margin:0">Program, Rapor, Hedefler ve Ayarlar herkeste var. İsterseniz alttaki menüye yeni bölümler ekleyin; bu ayar sadece sizin telefonunuzu etkiler.</p>
     <label class="tgl"><input type="checkbox" id="tabKitap"> Kitaplar (okuduğunuz kitaplar ve notlar)</label>
     </section>
     <section class="sbox"><h2>Uygulama</h2>
@@ -1053,12 +1052,12 @@ const tabPref=()=>{const v=localStorage.getItem('rutin.tabs');if(v)try{return JS
   return{hedef:goals.length>0,kitap:books.length>0}};
 function applyTabs(){
   const pf=tabPref();let n=0;
-  for(const x of $('tabs').children){const t=x.dataset.t;const show=!t||t==='program'||t==='rapor'||!!pf[t];x.hidden=!show;if(show)n++}
+  for(const x of $('tabs').children){const t=x.dataset.t;const show=!t||t==='program'||t==='rapor'||t==='hedef'||!!pf[t];x.hidden=!show;if(show)n++}
   $('tabs').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
-  $('tabHedef').checked=!!pf.hedef;$('tabKitap').checked=!!pf.kitap;
-  if((tab==='hedef'&&!pf.hedef)||(tab==='kitap'&&!pf.kitap)){tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');render()}
+  $('tabKitap').checked=!!pf.kitap;
+  if(tab==='kitap'&&!pf.kitap){tab='program';for(const x of $('tabs').children)x.classList.toggle('on',x.dataset.t==='program');render()}
 }
-for(const id of ['tabHedef','tabKitap'])$(id).addEventListener('change',()=>{localStorage.setItem('rutin.tabs',JSON.stringify({hedef:$('tabHedef').checked,kitap:$('tabKitap').checked}));applyTabs()});
+$('tabKitap').addEventListener('change',()=>{localStorage.setItem('rutin.tabs',JSON.stringify({kitap:$('tabKitap').checked}));applyTabs()});
 applyTabs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;openAdd=null;for(const x of $('tabs').children)x.classList.toggle('on',x===b);render()});
 $('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;scope=b.dataset.s;openAdd=null;plan=null;renderPlan();render()});
