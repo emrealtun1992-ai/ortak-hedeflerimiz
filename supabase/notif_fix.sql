@@ -19,3 +19,5 @@ select cron.alter_job((select jobid from cron.job where jobname = 'send-reports'
     timeout_milliseconds := 30000
   );
 $cmd$);
+-- 4) Görev her dakika çalışır: bildirim seçilen dakikada gelir (ayda ~43 bin çağrı, ücretsiz sınırın içinde).
+select cron.alter_job((select jobid from cron.job where jobname = 'send-reports'), schedule := '* * * * *');
