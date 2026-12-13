@@ -59,16 +59,42 @@ function build(items: { col: string; id: string; data: any }[], person: string, 
       body: `${W.dn}/${W.tot} görev, ${dur(W.m)}.${gs.length ? ` Hedefler: ${ok}/${gs.length} yakalandı.` : ""} ${W.p >= 80 ? "Harika gidiyor!" : W.p >= 50 ? "İyi gidiyorsunuz, biraz daha!" : "Toparlamak için hâlâ vakit var."}` };
   }
   const D = stat(tasks.filter((t) => Number(t.day) === L.dayIdx));
-  if (!D.tot) return null;
+  if (!D.tot) return null; // o gün görev yoksa bildirim gönderilmez
   return { title: `${DAYS[L.dayIdx]} raporu${name ? " · " + name : ""}: %${D.p}`,
     body: D.left.length ? `${D.dn}/${D.tot} görev yapıldı. Kalan: ${D.left.slice(0, 3).join(", ")}${D.left.length > 3 ? "…" : ""}` : `Bugünkü ${D.tot} görevin hepsi tamam, tebrikler! (${dur(D.m)})` };
 }
 
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+// Uygulamadaki "Test bildirimi gönder": giriş yapmış kullanıcının kendi telefonlarına hemen bir bildirim yollar.
+async function testSend(req: Request) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = token ? await sb.auth.getUser(token) : { data: null };
+  const uid = u?.user?.id;
+  if (!uid) return json({ ok: false, error: "giris gerekli" }, 401);
+  await vapid();
+  const { data: subs } = await sb.from("push_subs").select("endpoint,sub").eq("user_id", uid);
+  let sent = 0; const errors: string[] = [];
+  for (const s of subs || []) {
+    try { await webpush.sendNotification(s.sub, JSON.stringify({ title: "Test bildirimi", body: "Bildirimler çalışıyor 🎉", url: "./#rapor" }), { TTL: 600 }); sent++; }
+    catch (e: any) { errors.push(String(e?.statusCode || e?.message || e)); if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); }
+  }
+  return json({ ok: sent > 0, subs: (subs || []).length, sent, errors });
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const cron = await secret("cron");
-  if (!cron || req.headers.get("x-cron-secret") !== cron) return new Response("forbidden", { status: 403 });
+  if (!cron || req.headers.get("x-cron-secret") !== cron) {
+    const body = await req.json().catch(() => ({}));
+    if (body?.test) return testSend(req);
+    return json({ ok: false, error: "forbidden" }, 403);
+  }
   await vapid();
   const { data: subs } = await sb.from("push_subs").select("*");
+  const { data: mem } = await sb.from("members").select("group_id,user_id");
+  const isMember = (s: any) => !s.user_id || (mem || []).some((m: any) => m.group_id === s.group_id && m.user_id === s.user_id);
   const cache = new Map<string, any[]>();
   let sent = 0;
   for (const s of subs || []) {
@@ -81,6 +107,7 @@ Deno.serve(async (req) => {
     const lateW = now - (Number(wh) * 60 + (Number(wm) || 0));
     const dueW = s.weekly && L.dayIdx === Number(wd) && lateW >= 0 && lateW < 60 && s.last_week_sent !== L.ymd;
     if (!dueD && !dueW) continue;
+    if (!isMember(s)) continue; // gruptan ayrılmış kişinin eski aboneliği
     if (!cache.has(s.group_id)) { const { data } = await sb.from("items").select("col,id,data").eq("group_id", s.group_id); cache.set(s.group_id, data || []); }
     const items = cache.get(s.group_id)!;
     const msgs = [];

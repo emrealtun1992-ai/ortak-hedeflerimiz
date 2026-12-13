@@ -52,7 +52,7 @@ create policy "uye veri siler" on public.items for delete using (public.is_membe
 
 -- Yeni grup: 8 haneli aile kodu üretir, kuran kişiyi üye yapar.
 create or replace function public.create_group() returns table (id uuid, code text)
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   c text; g uuid; i int;
