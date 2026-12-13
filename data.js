@@ -176,6 +176,13 @@
       removed = false; listen(); await fetchAll(); return group;
     },
     async logout() { try { if (channel) sb.removeChannel(channel); } catch (e) {} try { await sb.auth.signOut(); } catch (e) {} LS.del(cacheKey()); LS.del('rutin.group'); group = null; data = {}; me = null; },
+    snapshot() { return clone(data); },
+    async deleteAccount() {
+      if (cloud && sb) { await ensureAuth(); const { error } = await sb.rpc('delete_my_account'); if (error) throw error;
+        try { if (channel) sb.removeChannel(channel); } catch (e) {} try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} }
+      try { Object.keys(localStorage).filter(k => /^rutin\.|^sb-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      group = null; data = {}; me = null;
+    },
     async isAdmin() { if (!cloud || !sb) return false; const { data: r, error } = await sb.rpc('is_admin'); return !error && !!r; },
     async adminUsers() { const { data: r, error } = await sb.rpc('admin_users'); if (error) throw error; return r || []; },
     async removeSub(endpoint) { if (!cloud) return; await ensureAuth(); await sb.from('push_subs').delete().eq('endpoint', endpoint); },

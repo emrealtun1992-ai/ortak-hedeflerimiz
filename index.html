@@ -187,6 +187,14 @@ dialog{border:0;border-radius:24px;padding:0;width:min(520px,calc(100vw - 24px))
 .shead h2{margin:0;font-size:26px;font-weight:900}
 .sbox{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:10px;box-shadow:var(--sh)}
 .sbox h2{margin:0;font-size:19px;font-weight:900}
+.kvk{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.16);color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:14px;font-weight:700;line-height:1.4;cursor:pointer}
+.kvk input{width:22px;height:22px;flex:none;margin:0;accent-color:#fb7185}.kvk a{color:#fff}
+.kvk.shake{animation:kvsh .5s}@keyframes kvsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.lbtn{display:block;text-align:center;text-decoration:none;color:var(--ink);background:var(--track);border-radius:14px;padding:12px;font-weight:800}
+.dangerT{color:#e11d48!important}
+.delbox{border:2px solid #e11d48;border-radius:16px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.delbox ul{margin:0;padding-left:18px}.delbox li{margin:3px 0}
+button.danger{background:#e11d48;color:#fff;border:0}button.danger:disabled{opacity:.45}
 dialog::backdrop{background:rgba(20,8,20,.55)}
 form{padding:20px;display:grid;gap:12px}
 form h2{margin:0;font-size:24px;font-weight:900}
@@ -329,6 +337,7 @@ body.planning #newBtn{display:none!important}
 <div id="onb" hidden><div class="wrap">
   <h1>Rutinlerim</h1>
   <p>Günlük rutinlerinizi ve hedeflerinizi takip edin. İsterseniz bir hedefi başkasıyla ortak yürütün.</p>
+  <label class="kvk" id="kvkW"><input type="checkbox" id="kvk"><span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik ve Aydınlatma Metni</a>’ni okudum. Verilerimin Almanya’daki (Frankfurt) sunucuda saklanmasını kabul ediyorum.</span></label>
   <div class="box" id="onbNew"><h2>Başlayalım</h2><span class="note" style="margin:0" id="onbNewTxt">Adınızı yazın, hemen başlayın. Ortak hedef için birini davet etmek isterseniz sonra Ayarlar’dan yaparsınız.</span>
     <label>Adınız<input id="oName" maxlength="20" placeholder="Adınız" autocomplete="given-name"></label>
     <button type="button" class="pri" id="oCreate">Başla</button></div>
@@ -355,6 +364,12 @@ body.planning #newBtn{display:none!important}
   <div class="shead"><h2>Kullanıcılar</h2><button type="submit">Kapat</button></div>
   <a class="pri" href="admin.html" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:14px;background:var(--band);color:#fff;font-weight:800;margin:0 0 12px">📊 Yönetim panelini aç</a>
   <div id="admBody"></div>
+</form></dialog>
+<dialog id="dlgKvk"><form method="dialog">
+  <h2>🔒 Gizliliğiniz</h2>
+  <p class="note" style="margin:0">Rutinlerim’in hangi bilgileri neden sakladığını anlatan bir metin hazırladık. Kısaca: reklam yok, verileriniz satılmaz, kişisel rutinlerinizi başkaları göremez. Verileriniz Almanya’daki (Frankfurt) sunucuda saklanır. Verilerinizi istediğiniz an Ayarlar › Gizlilik’ten indirebilir ya da silebilirsiniz.</p>
+  <a class="lbtn" href="gizlilik.html">Metnin tamamını oku</a>
+  <button type="submit" class="pri" id="kvkOk">Okudum, kabul ediyorum</button>
 </form></dialog>
 <dialog id="dlgInst"><form method="dialog">
   <h2>📲 Rutinlerim’i ana ekrana ekleyin</h2>
@@ -416,6 +431,21 @@ body.planning #newBtn{display:none!important}
     <p class="note" style="margin:0">Arkadaşlarınıza gönderin; kendi rutinlerini kendileri takip eder. Sizin rutinleriniz onlara görünmez.</p>
     <div class="shlink"><span id="appLink"></span><button type="button" id="lnCopy">Kopyala</button></div>
     <button type="button" class="pri" id="lnShare">📤 Bağlantıyı gönder</button></section>
+    <section class="sbox" id="privSec"><h2>Gizlilik</h2>
+    <p class="note" style="margin:0">Hangi bilgilerin neden saklandığını okuyun, verilerinizi indirin ya da hesabınızı tamamen silin.</p>
+    <a class="lbtn" href="gizlilik.html">🔒 Gizlilik ve Aydınlatma Metni</a>
+    <button type="button" id="expBtn">⬇️ Verilerimi indir</button>
+    <button type="button" class="ghost dangerT" id="delOpen">Hesabımı sil</button>
+    <div class="delbox" id="delBox" hidden>
+      <b>Hesabınız kalıcı olarak silinecek</b>
+      <ul><li>Bütün rutinleriniz, görevleriniz, işaretlemeleriniz, hedefleriniz ve kitaplarınız silinir.</li>
+      <li>Bildirimleriniz durur, e-posta ve şifreniz silinir.</li>
+      <li>Ortak hedefler gruptaki diğer kişiler için kalır; adınız ve size ait katkı dökümü kaldırılır.</li>
+      <li>Grupta sizden başka kimse yoksa grubun tamamı silinir.</li>
+      <li><b>Bu işlem geri alınamaz.</b> İsterseniz önce “Verilerimi indir” ile bir kopya alın.</li></ul>
+      <label>Onaylamak için kutuya SİL yazın<input id="delTxt" autocomplete="off" autocapitalize="characters" placeholder="SİL"></label>
+      <div class="btns"><button type="button" class="ghost" id="delNo">Vazgeç</button><button type="button" class="danger" id="delGo" disabled>Hesabımı kalıcı olarak sil</button></div>
+    </div></section>
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
     <button type="button" id="admBtn" hidden>👥 Kullanıcılar (yalnızca siz görürsünüz)</button>
@@ -1333,6 +1363,9 @@ $('list').addEventListener('click',e=>{
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('qin')){e.preventDefault();quickAdd(Number(e.target.dataset.day));return}if(e.key==='Enter'&&e.target.id==='qIn'){e.preventDefault();addProgress(e.target.closest('li').dataset.id)}else if(e.key==='Escape'&&e.target.id==='qIn'){openAdd=null;render()}});
 
 /* ---------- Grup (grup kodu) ---------- */
+const KVKV='2026-12-13';
+function kvSet(){try{localStorage.setItem('rutin.kvkk',KVKV)}catch(e){}}
+function kvOk(){if($('kvk').checked){kvSet();return true}onbErr('Devam etmek için Gizlilik ve Aydınlatma Metni’ni onaylayın.');$('kvkW').classList.add('shake');setTimeout(()=>$('kvkW').classList.remove('shake'),600);return false}
 function onbErr(t){$('oErr').hidden=!t;$('oErr').textContent=t||''}
 const getOnce=ref=>new Promise(r=>{const u=ref.onSnapshot(s=>{setTimeout(()=>u&&u(),0);r(s)})});
 function onboarding(){
@@ -1348,7 +1381,7 @@ function onboarding(){
         if(cur.a!==(snap.exists?snap.data().a:'')||cur.b!==(snap.exists?snap.data().b:''))await pref.set({...cur,a:cur.a||'',b:cur.b||''}).catch(()=>{})}
       $('onb').hidden=true;resolve();
     };
-    $('oCreate').onclick=async()=>{
+    $('oCreate').onclick=async()=>{if(!kvOk())return;
       const name=$('oName').value.trim();if(!name){$('oName').focus();onbErr('Başlamak için adınızı yazın.');return}
       $('oCreate').disabled=true;onbErr('');
       try{await AppStore.createGroup();
@@ -1365,7 +1398,7 @@ function onboarding(){
     };
     if(!AppStore.cloud||!(window.APP_CONFIG||{}).emailLogin){$('onbMail').hidden=true;$('onbMailOpen').hidden=true}
     $('onbMailOpen').onclick=()=>{$('onbMail').hidden=false;$('onbMailOpen').hidden=true;$('oMail').focus()};
-    $('oMailGo').onclick=async()=>{
+    $('oMailGo').onclick=async()=>{if(!kvOk())return;
       const m=$('oMail').value.trim(),pw=$('oPass').value;if(!mailOk(m)){$('oMail').focus();onbErr('Geçerli bir e-posta yazın.');return}
       if(!pw){$('oPass').focus();return}
       $('oMailGo').disabled=true;onbErr('');
@@ -1379,7 +1412,7 @@ function onboarding(){
       try{await AppStore.sendReset(m);onbErr('📧 '+m+' adresine şifre yenileme e-postası gönderildi (gereksiz klasörüne de bakın). Bağlantıya tıklayıp yeni şifrenizi belirleyin, sonra buraya dönüp yeni şifrenizle giriş yapın.')}
       catch(e){console.error(e);onbErr(authErr(e))}finally{$('oForgot').disabled=false}
     };
-    $('oJoin').onclick=async()=>{
+    $('oJoin').onclick=async()=>{if(!kvOk())return;
       const code=$('oCode').value.trim(),name=$('oName2').value.trim();
       if(code.replace(/[^A-Za-z0-9]/g,'').length<6){$('oCode').focus();onbErr('Davet kodunu eksiksiz yazın.');return}
       if(!name){$('oName2').focus();return}
@@ -1397,6 +1430,25 @@ $('admBtn').addEventListener('click',async()=>{$('admBody').innerHTML='<p class=
     <ul class="adm">${r.map(x=>`<li><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-posta eklememiş (yalnızca tek telefonda)'}</small><small>${x.routines} rutin · ${x.goals} hedef${x.group_size>1?' · '+x.group_size+' kişilik grup':''}</small></div><span class="when">${esc(agoTxt(x.last_seen))}<small>katıldı ${esc(new Date(x.created_at).toLocaleDateString('tr-TR'))}</small></span></li>`).join('')}</ul>
     <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada gösterilmez; yalnızca sayıları görünür. “E-posta eklememiş” kişilerin rutinleri yalnızca kullandıkları telefonda durur.</p>`}
   catch(e){console.error(e);$('admBody').innerHTML='<p class="note warn">Liste alınamadı. İnternet bağlantınızı kontrol edin.</p>'}});
+/* Gizlilik: verilerimi indir, hesabımı sil, aydınlatma metni onayı */
+$('expBtn').addEventListener('click',()=>{try{
+  const d=AppStore.snapshot(),me=ME()||'a',mine=x=>!x||!x.who||x.who===me;
+  const pick=c=>Object.entries(d[c]||{}).filter(([,v])=>mine(v)).map(([id,v])=>({id,...v,ortak:!v.who||undefined}));
+  const ppl=(d.settings||{}).people||{};
+  const out={uygulama:'Rutinlerim',aciklama:'Bu dosya Rutinlerim uygulamasındaki kendi verilerinizin bir kopyasıdır. "ortak": true olanlar grubunuzla birlikte yürüttüğünüz ortak kayıtlardır.',indirilme:new Date().toISOString(),
+    profil:{ad:ppl[me]||'',renk:ppl['c'+me]||'',simge:ppl['e'+me]||''},
+    gorevler:pick('tasks'),rutin_hedefleri:pick('weekly'),hedefler:pick('goals'),kitaplar:pick('books')};
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='rutinlerim-verilerim-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast('Verileriniz indirildi')}catch(e){console.error(e);toast('İndirilemedi, tekrar deneyin')}});
+$('delOpen').addEventListener('click',()=>{$('delBox').hidden=false;$('delOpen').hidden=true;$('delTxt').value='';$('delGo').disabled=true;$('delTxt').focus()});
+$('delNo').addEventListener('click',()=>{$('delBox').hidden=true;$('delOpen').hidden=false});
+$('delTxt').addEventListener('input',()=>{$('delGo').disabled=$('delTxt').value.trim().toLocaleUpperCase('tr')!=='SİL'});
+$('delGo').addEventListener('click',async()=>{const b=$('delGo');b.disabled=true;b.textContent='Siliniyor…';
+  try{await AppStore.deleteAccount();try{localStorage.setItem('rutin.deleted','1')}catch(e){}location.replace(location.pathname)}
+  catch(e){console.error(e);b.disabled=false;b.textContent='Hesabımı kalıcı olarak sil';toast('Silinemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.')}});
+function maybeKvk(){let v=null;try{v=localStorage.getItem('rutin.kvkk')}catch(e){}if(v===KVKV||!$('onb').hidden)return false;$('dlgKvk').showModal();return true}
+$('dlgKvk').addEventListener('close',()=>kvSet());
 let outArm=false;
 $('gOut').addEventListener('click',async()=>{const acc=await AppStore.account().catch(()=>null),hasMail=!!(acc&&acc.email);
   if(!outArm){outArm=true;$('outMsg').hidden=false;
@@ -1527,8 +1579,8 @@ let scrolled=false;
   const t=setTimeout(()=>status('Verilere şu an ulaşılamıyor; bağlantı gelince kendiliğinden yenilenecek.',true),10000);
   const ok=await AppStore.init();
   if(ok==='recovery'){clearTimeout(t);showPwRecovery();$('dlgPw').addEventListener('close',()=>{try{localStorage.removeItem('rutin-sifre-yenileme')}catch(e){}location.replace(location.pathname)});return}
-  if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir grup koduyla katılabilirsiniz.'}await onboarding();}
-  db=AppStore.db;setTimeout(maybeInst,4000);
+  if(!ok){clearTimeout(t);if(AppStore.removed){$('oErr').hidden=false;$('oErr').textContent='Bu telefon gruptan çıkarıldı. Yeni bir grup kurabilir ya da yeni bir grup koduyla katılabilirsiniz.'}{let dd=null;try{dd=localStorage.getItem('rutin.deleted');localStorage.removeItem('rutin.deleted')}catch(e){}if(dd){$('oErr').hidden=false;$('oErr').textContent='Hesabınız ve kişisel verileriniz silindi. İsterseniz yeniden başlayabilirsiniz.'}}await onboarding();}
+  db=AppStore.db;if(!maybeKvk())setTimeout(maybeInst,4000);
   gCol=db.collection('goals');tCol=db.collection('tasks');wCol=db.collection('weekly');
   bCol=db.collection('books');
   bCol.onSnapshot(snap=>{books=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));applyTabs();if(tab==='kitap'){const a=document.activeElement;if(!(a&&(a.classList.contains('bnote')||a.classList.contains('bpg'))))renderBooks()}},()=>{});
