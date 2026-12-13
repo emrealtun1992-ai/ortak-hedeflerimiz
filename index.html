@@ -292,6 +292,9 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .ncard input[type=time]{height:48px;background:var(--card)}
 .ncard .dchips button{background:var(--card)}.ncard .dchips button.on{background:var(--band)}
 .gsec{list-style:none;display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 0}.gsec h2{margin:0;font-size:20px;font-weight:900;white-space:nowrap}.gsec{gap:10px}.gsec span{font-size:13px;color:var(--mute);font-weight:800}
+.adm-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}.adm-sum div{background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px;font-size:12px;font-weight:800;color:var(--mute)}.adm-sum b{display:block;font-size:24px;color:var(--ink)}
+.adm{list-style:none;margin:0;padding:0;display:grid;gap:8px}.adm li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--cardline);box-shadow:var(--sh);border-radius:16px;padding:10px 12px}
+.adm .av{width:38px;height:38px;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}.adm li>div{flex:1}.adm b{display:block}.adm small{display:block;color:var(--mute);font-weight:700;font-size:12px}.adm .when{text-align:right;font-weight:800;font-size:13px}
 .gnone{list-style:none;background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:14px 16px;color:var(--mute);font-weight:700;font-size:14px}
 .flbl{display:block;font-size:15px;margin-top:4px}
 .mtypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtypes button{min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--track);color:var(--ink)}.mtypes button.on{background:var(--band);color:#fff}
@@ -344,6 +347,10 @@ body.planning #newBtn{display:none!important}
   <p class="note warn" id="oErr" hidden style="color:#fff;background:rgba(0,0,0,.2);padding:10px 14px;border-radius:14px"></p>
 </div></div>
 
+<dialog id="dlgAdm" class="sheet"><form method="dialog">
+  <div class="shead"><h2>Kullanıcılar</h2><button type="submit">Kapat</button></div>
+  <div id="admBody"></div>
+</form></dialog>
 <dialog id="dlgPw"><form method="dialog" id="formPw" novalidate>
   <h2>Yeni şifre belirleyin</h2>
   <p class="note" style="margin:0">E-postanızdaki bağlantıyla geldiniz. Yeni şifrenizi yazın (en az 8 karakter).</p>
@@ -394,7 +401,7 @@ body.planning #newBtn{display:none!important}
     </section>
     <section class="sbox"><h2>Uygulama</h2>
     <p class="note" style="margin:0;display:flex;align-items:center;gap:10px;justify-content:space-between"><span id="appVer">Sürüm: —</span><button type="button" id="gUpd" style="min-height:36px;padding:0 12px;font-size:14px">Güncellemeleri denetle</button></p>
-    <p class="note" style="margin:0">Bu telefonu gruptan çıkarabilirsiniz. Veriler silinmez, kodla yeniden katılabilirsiniz.</p>
+    <button type="button" id="admBtn" hidden>👥 Kullanıcılar (yalnızca siz görürsünüz)</button>
     <div class="btns" style="justify-content:flex-start"><button type="button" class="ghost" id="gLeave" hidden>Ortak hedeflerden ayrıl</button></div></section>
   </form>
 </dialog>
@@ -1359,7 +1366,14 @@ function onboarding(){
     };
   });
 }
-$('gearBtn').addEventListener('click',()=>{
+const agoTxt=t=>{if(!t)return '—';const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'şimdi':m<60?m+' dk önce':m<1440?Math.round(m/60)+' saat önce':Math.round(m/1440)+' gün önce'};
+$('admBtn').addEventListener('click',async()=>{$('admBody').innerHTML='<p class="note">Yükleniyor…</p>';$('dlgAdm').showModal();
+  try{const r=await AppStore.adminUsers();const day=r.filter(x=>x.last_seen&&Date.now()-new Date(x.last_seen)<864e5).length,wk=r.filter(x=>x.last_seen&&Date.now()-new Date(x.last_seen)<7*864e5).length;
+    $('admBody').innerHTML=`<div class="adm-sum"><div><b>${r.length}</b>toplam kullanıcı</div><div><b>${day}</b>son 24 saatte</div><div><b>${wk}</b>son 7 günde</div></div>
+    <ul class="adm">${r.map(x=>`<li><span class="av">${esc((x.name||'?').charAt(0).toLocaleUpperCase('tr'))}</span><div><b>${esc(x.name||'İsimsiz')}</b><small>${x.email?esc(x.email):'E-postasız (bu cihaza bağlı)'}</small><small>${x.routines} rutin · ${x.goals} hedef${x.group_size>1?' · '+x.group_size+' kişilik grup':''}</small></div><span class="when">${esc(agoTxt(x.last_seen))}<small>katıldı ${esc(new Date(x.created_at).toLocaleDateString('tr-TR'))}</small></span></li>`).join('')}</ul>
+    <p class="note">Kişilerin rutin ve hedeflerinin içeriği burada gösterilmez; yalnızca sayıları görünür.</p>`}
+  catch(e){console.error(e);$('admBody').innerHTML='<p class="note warn">Liste alınamadı. İnternet bağlantınızı kontrol edin.</p>'}});
+$('gearBtn').addEventListener('click',()=>{AppStore.isAdmin().then(a=>{$('admBtn').hidden=!a}).catch(()=>{});
   try{navigator.serviceWorker&&navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage('version')}catch(e){}
   const g=AppStore.group;
   $('gCode').textContent=g&&g.code?g.code.replace(/(.{4})(.+)/,'$1 $2'):'—';
