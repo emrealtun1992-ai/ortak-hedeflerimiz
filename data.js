@@ -149,10 +149,12 @@
     async newCode() { const { data: c, error } = await sb.rpc('new_group_code', { g: group.id }); if (error) throw error; group.code = c; LS.set('rutin.group', group); return c; },
     async weekStats(wk) { if (!cloud || !group) return null; const { data: r, error } = await sb.rpc('group_week_stats', { g: group.id, wk }); if (error) throw error; return r || []; },
     async vapidKey() { if (!cloud) return null; await ensureAuth(); const { data: k, error } = await sb.rpc('vapid_public_key'); if (error) throw error; return k || null; },
-    async getSub(endpoint) { if (!cloud || !group) return null; const { data: r } = await sb.from('push_subs').select('person,hour,daily,weekly').eq('endpoint', endpoint).maybeSingle(); return r || null; },
+    async getSub(endpoint) { if (!cloud || !group) return null; const { data: r } = await sb.from('push_subs').select('*').eq('endpoint', endpoint).maybeSingle(); return r || null; },
     async saveSub(sub, prefs) {
       await ensureAuth();
-      const { error } = await sb.from('push_subs').upsert({ endpoint: sub.endpoint, group_id: group.id, sub, person: prefs.person || '', hour: prefs.hour, daily: !!prefs.daily, weekly: !!prefs.weekly, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul' });
+      const row = { endpoint: sub.endpoint, group_id: group.id, sub, person: prefs.person || '', hour: prefs.hour, minute: prefs.minute || 0, daily: !!prefs.daily, weekly: !!prefs.weekly, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul' };
+      let { error } = await sb.from('push_subs').upsert(row);
+      if (error && /minute/.test(error.message || '')) { delete row.minute; ({ error } = await sb.from('push_subs').upsert(row)); }
       if (error) throw error;
     },
     async removeSub(endpoint) { if (!cloud) return; await ensureAuth(); await sb.from('push_subs').delete().eq('endpoint', endpoint); },

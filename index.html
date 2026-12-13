@@ -282,7 +282,7 @@ textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
       <h2>Bildirimler</h2>
       <p class="note" id="nTxt" style="margin:0 0 10px">Her akşam günün raporu, pazar akşamı da haftanın özeti telefonunuza gelsin.</p>
       <div id="nForm" class="nform">
-        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Saat<select id="nHour"></select></label></div>
+        <div class="row"><label>Kimin raporu?<select id="nWho"></select></label><label>Saat<input id="nTime" type="time" step="300" value="21:00"></label></div>
         <label class="chkl"><input type="checkbox" id="nDaily" checked> Her gün günlük rapor</label>
         <label class="chkl"><input type="checkbox" id="nWeekly" checked> Pazar akşamı haftalık rapor</label>
         <div class="btns"><button type="button" class="ghost" id="nOff" hidden>Bildirimleri kapat</button><button type="button" class="pri" id="nOn">Bildirimleri aç</button></div>
@@ -1188,14 +1188,13 @@ async function curSub(){try{const r=await navigator.serviceWorker.ready;return a
 async function renderNotif(){
   const sec=$('notif');if(!AppStore.cloud||!AppStore.group){sec.hidden=true;return}
   sec.hidden=false;
-  $('nHour').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${String(h).padStart(2,'0')}:00</option>`).join('');
   const ps=ME()?[ME()]:people();$('nWho').innerHTML=(ps[0]==='_'?'':ps.map(p=>`<option value="${p}">${esc(names[p])}</option>`).join(''))+(ME()?'':'<option value="">Herkes</option>');
   const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   if(!can||(isIOS&&!standalone)){$('nForm').hidden=true;
     $('nTxt').textContent=isIOS?'iPhone’da bildirim için önce uygulamayı ana ekrana ekleyin: Safari’de paylaş simgesi > Ana Ekrana Ekle. Sonra uygulamayı ana ekrandaki simgeden açıp buraya tekrar gelin.':'Bu tarayıcı bildirimleri desteklemiyor. Android’de Chrome ile açmayı deneyin.';return}
   $('nForm').hidden=false;$('nTxt').textContent='Her akşam günün raporu, pazar akşamı da haftanın özeti telefonunuza gelsin.';
   const sub=await curSub(),saved=sub?await AppStore.getSub(sub.endpoint).catch(()=>null):null;
-  $('nHour').value=String(saved?saved.hour:21);$('nWho').value=saved?saved.person:(ps[0]==='_'?'':ps[0]);
+  $('nTime').value=saved?String(saved.hour).padStart(2,'0')+':'+String(saved.minute||0).padStart(2,'0'):'21:00';$('nWho').value=saved?saved.person:(ps[0]==='_'?'':ps[0]);
   $('nDaily').checked=saved?saved.daily:true;$('nWeekly').checked=saved?saved.weekly:true;
   $('nOff').hidden=!saved;$('nOn').textContent=saved?'Kaydet':'Bildirimleri aç';
   if(Notification.permission==='denied')$('nTxt').textContent='Bildirim izni kapalı. Telefonun ayarlarından bu uygulamaya bildirim izni verip tekrar deneyin.';
@@ -1210,8 +1209,8 @@ $('nOn').addEventListener('click',async()=>{
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    await AppStore.saveSub(sub.toJSON(),{person:$('nWho').value,hour:Number($('nHour').value),daily:$('nDaily').checked,weekly:$('nWeekly').checked});
-    toast('Bildirimler açık: her gün '+$('nHour').selectedOptions[0].textContent);$('nOff').hidden=false;b.textContent='Kaydet';
+    await AppStore.saveSub(sub.toJSON(),{person:$('nWho').value,hour:Number(($('nTime').value||'21:00').split(':')[0]),minute:Number(($('nTime').value||'21:00').split(':')[1])||0,daily:$('nDaily').checked,weekly:$('nWeekly').checked});
+    toast('Bildirimler açık: her gün '+($('nTime').value||'21:00'));$('nOff').hidden=false;b.textContent='Kaydet';
   }catch(e){console.error(e);$('nTxt').textContent='Bildirimler açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'}
   finally{b.disabled=false}
 });

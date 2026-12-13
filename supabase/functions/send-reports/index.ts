@@ -1,4 +1,4 @@
-// Her saat başı çalışır: saati gelen telefonlara günlük (ve pazar günü haftalık) rapor bildirimi yollar.
+// 5 dakikada bir çalışır: saati (saat:dakika) gelen telefonlara günlük (ve pazar günü haftalık) rapor bildirimi yollar.
 // Ayar: verify_jwt = false. Çağrı, app_secrets'taki 'cron' değeriyle x-cron-secret başlığını taşımalı.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import webpush from "npm:web-push@3.6.7";
@@ -22,12 +22,12 @@ async function vapid() {
 
 // Kullanıcının saat dilimindeki tarih bilgileri
 function local(tz: string) {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" });
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" });
   const p = Object.fromEntries(f.formatToParts(new Date()).map((x) => [x.type, x.value]));
   const ymd = `${p.year}-${p.month}-${p.day}`;
   const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday);
   const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - wd);
-  return { ymd, hour: Number(p.hour), dayIdx: wd, weekKey: d.toISOString().slice(0, 10) };
+  return { ymd, hour: Number(p.hour), minute: Number(p.minute), dayIdx: wd, weekKey: d.toISOString().slice(0, 10) };
 }
 
 type Task = { name: string; day: number; mins?: number; who?: string; goal?: string; done?: Record<string, unknown> };
@@ -72,7 +72,9 @@ Deno.serve(async (req) => {
   let sent = 0;
   for (const s of subs || []) {
     const L = local(s.tz || "Europe/Istanbul");
-    if (L.hour !== s.hour || s.last_sent === L.ymd) continue;
+    // Saati geldiyse (en fazla 60 dk gecikmeyle) ve bugün gönderilmediyse
+    const late = (L.hour * 60 + L.minute) - (Number(s.hour) * 60 + (Number(s.minute) || 0));
+    if (late < 0 || late >= 60 || s.last_sent === L.ymd) continue;
     if (!cache.has(s.group_id)) { const { data } = await sb.from("items").select("col,id,data").eq("group_id", s.group_id); cache.set(s.group_id, data || []); }
     const items = cache.get(s.group_id)!;
     const msgs = [];
