@@ -82,9 +82,12 @@ header.compact .hs{display:none}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px}
 .strip button{display:grid;justify-items:center;gap:3px;background:var(--card);box-shadow:var(--sh);border-radius:16px;padding:8px 0 6px;min-height:70px;font-size:12px;color:var(--mute)}
 .strip button b{font-size:17px;color:var(--ink);line-height:1}
-.strip button.today{background:var(--band);color:#fff}.strip button.today b{color:#fff}
+.strip button{box-shadow:none;border:2px solid transparent;position:relative}
+.strip button.today:not(.sel){border-color:color-mix(in srgb,var(--band) 45%,transparent)}
+.strip button.sel{background:var(--band);color:#fff}.strip button.sel b{color:#fff}
+.strip .dd{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--done)}
 .strip .mr{width:24px;height:5px;border-radius:9px;background:var(--track);overflow:hidden}.strip .mr i{display:block;height:100%;background:var(--done)}
-.strip button.today .mr{background:rgba(255,255,255,.3)}.strip button.today .mr i{background:#fff}
+.strip button.sel .mr{background:rgba(255,255,255,.3)}.strip button.sel .mr i{background:#fff}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .gear{background:rgba(255,255,255,.18);color:#fff;font-size:15px;padding:0 14px;flex:none}
 #onb{position:fixed;inset:0;z-index:10;background:var(--band);color:#fff;overflow:auto;padding:calc(40px + env(safe-area-inset-top)) 20px 40px}
@@ -153,7 +156,15 @@ li.day.today{box-shadow:0 0 0 2px var(--fill),var(--sh)}
 .task .tx{flex:1;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
 .task.ok .tx b{text-decoration:line-through;opacity:.7}
 .task .tx small{display:block;color:var(--mute);font-size:13px}
-.task .ed{min-height:44px;padding:0 10px;background:transparent;color:var(--mute);font-size:14px}
+.task .ed{min-height:40px;width:40px;padding:0;background:transparent;color:var(--mute);font-size:18px;border-radius:12px;flex:none}
+.task .tx .who{font-weight:700;font-size:12px;color:var(--mute)}
+.dayc{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px -10px rgba(0,0,0,.18);list-style:none}
+.dayc .dh{display:flex;align-items:center;gap:12px;margin-bottom:8px}.dayc .dh h3{margin:0;font-size:20px;font-weight:900;flex:1}
+.dayc .dh small{display:block;color:var(--mute);font-weight:700;font-size:13px}
+.ring2{width:44px;height:44px;flex:none;position:relative}.ring2 svg{width:44px;height:44px;transform:rotate(-90deg)}.ring2 b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:900}
+.dayc .nod{color:var(--mute);margin:6px 0 10px;font-weight:600}
+.qa2{display:flex;gap:6px;align-items:center;border:2px dashed var(--line);border-radius:14px;padding:2px 2px 2px 12px}.qa2 input{border:0;background:transparent;min-height:44px;padding:0;flex:1}.qa2 input:focus{outline:none}.qa2 button{min-height:40px;width:40px;padding:0;border-radius:11px;font-size:20px;flex:none}
+.qa2:focus-within{border-style:solid;border-color:var(--band)}
 .qa{display:flex;gap:8px}.qa input{flex:1}.qa button{flex:none}
 .addt{width:100%;background:transparent;border:2px dashed var(--line);color:var(--mute)}
 input,select{font:inherit;font-size:16px;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;width:100%}
@@ -546,7 +557,7 @@ function statFor(p,key,day){
 let scope='all',books=[],bCol=null,editBook=null,openBook=null;
 const isP=x=>SL.includes(x);
 const inScope=x=>scope==='all'||(scope===''?!isP(x.who):x.who===scope);
-let rDay=null,tab='program',view='kart',wOff=0,db=null,gCol=null,tCol=null,goals=[],tasks=[],filter='hepsi',canWrite=true;
+let selDay=null,rDay=null,tab='program',view='kart',wOff=0,db=null,gCol=null,tCol=null,goals=[],tasks=[],filter='hepsi',canWrite=true;
 let editId=null,editTask=null,openAdd=null,undo=null,tTimer=null,loaded={g:false,t:false};
 
 $('fCat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
@@ -578,7 +589,8 @@ function renderProgram(){
   heroPeople(key);
   renderFocus(vis,key,byDay);
   $('strip').hidden=view!=='kart';
-  $('strip').innerHTML=byDay.map((ts,i)=>{const D=slotStat(ts,key,isP(scope)?scope:undefined);return `<button type="button" data-sd="${i}" class="${i===(wOff===0?todayIdx():-1)?'today':''}">${DS[i]}<b>${dates[i].getDate()}</b><span class="mr"><i style="width:${D.p}%"></i></span></button>`}).join('');
+  if(selDay==null||selDay<0||selDay>6)selDay=wOff===0?todayIdx():0;
+  $('strip').innerHTML=byDay.map((ts,i)=>{const D=slotStat(ts,key,isP(scope)?scope:undefined);return `<button type="button" data-sd="${i}" class="${i===(wOff===0?todayIdx():-1)?'today':''}${i===selDay?' sel':''}" aria-pressed="${i===selDay}">${D.tot&&D.dn===D.tot?'<span class="dd"></span>':''}${DS[i]}<b>${dates[i].getDate()}</b><span class="mr"><i style="width:${D.p}%"></i></span></button>`}).join('');
   const tIdx=wOff===0?todayIdx():-1;
   if(view==='cizelge'){
     $('list').hidden=true;$('tableWrap').hidden=!all;
@@ -592,23 +604,23 @@ function renderProgram(){
     return;
   }
   $('tableWrap').hidden=true;$('list').hidden=false;
-  $('list').innerHTML=(all?'':emptyProgram())+byDay.map((ts,i)=>{
-    const D=slotStat(ts,key),d=D.dn,dp=D.p;
-    return `<li class="day${i===tIdx?' today':''}${D.tot&&d===D.tot?' done':''}" id="day-${i}">
-      <div class="top"><div><h3>${DAYS[i]}${i===tIdx?' <span class="tag">Bugün</span>':''}</h3><span class="chip">${dates[i].getDate()} ${MONTHS[dates[i].getMonth()]}${ts.length?' · '+d+'/'+D.tot+' yapıldı':''}</span></div>${ts.length?`<div class="pct">%${dp}</div>`:''}</div>
-      ${ts.length?`<div class="bar"><i style="width:${dp}%"></i></div>`:''}
+  const i=selDay,ts=byDay[i],D=slotStat(ts,key,isP(scope)?scope:undefined),C=2*Math.PI*18;
+  $('list').innerHTML=(all?'':emptyProgram())+`<li class="dayc${i===tIdx?' today':''}" id="day-${i}">
+      <div class="dh"><h3>${DAYS[i]}${i===tIdx?' <span class="tag">Bugün</span>':''}<small>${dates[i].getDate()} ${MONTHS[dates[i].getMonth()]}${ts.length?' · '+D.dn+'/'+D.tot+' yapıldı'+(D.tm?' · '+dur(D.tm):''):''}</small></h3>
+      ${ts.length?`<span class="ring2" aria-label="%${D.p} tamamlandı"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--track)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="var(--done)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-D.p/100)}"/></svg><b>%${D.p}</b></span>`:''}</div>
+      ${ts.length?'':'<p class="nod">Bu gün için görev yok.</p>'}
       <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
-        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth" title="${esc(slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).map(pname).join(', '))}">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
-        <div class="tx"><b>${icOf(t)}${esc(t.name)}</b>${t.goal&&weekly.find(w=>w.id===t.goal)?`<span class="tag">hedef</span>`:''}${whoTag(t)?`<span class="tag">${esc(whoTag(t))}</span>`:''}${t.mins?`<small>${esc(dur(t.mins))}</small>`:''}</div>
-        ${canWrite?'<button type="button" class="ed" data-a="tedit">Düzenle</button>':''}</div>`}).join('')}</div>
-      ${canWrite?`<div class="qa"><input data-day="${i}" class="qin" maxlength="80" placeholder="Görev yazın, örn. 30 dk kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}">Ekle</button></div>`:''}
-    </li>`}).join('');
+        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
+        <div class="tx"><b>${icOf(t)}${esc(t.name)}</b><small>${[t.mins?esc(dur(t.mins)):'',scope==='all'&&whoTag(t)?`<span class="who">${esc(whoTag(t))}</span>`:''].filter(Boolean).join(' · ')}</small></div>
+        ${canWrite?`<button type="button" class="ed" data-a="tedit" aria-label="${esc(t.name)} düzenle" title="Düzenle">✎</button>`:''}</div>`}).join('')}</div>
+      ${canWrite?`<div class="qa2"><input data-day="${i}" class="qin" maxlength="80" placeholder="${DAYS[i]} için görev ekle, örn. 30 dk kitap" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}" aria-label="Ekle">+</button></div>`:''}
+    </li>`;
 }
-const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Aşağıda istediğiniz günün kutusuna yazıp “Ekle”ye basın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>Ortak program</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Aşağıda her günün altındaki kutuya görevinizi yazıp “Ekle”ye basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
+const emptyProgram=()=>isP(scope)?`<li class="empty"><b>${esc(names[scope])} için kişisel program</b>Buraya yalnızca ${esc(names[scope])}’in kendi görevleri gelir. Bir gün seçip alttaki kutuya yazın; örneğin “45 dk İngilizce”.</li>`:scope===''?`<li class="empty"><b>Ortak program</b>Birlikte yapacağınız görevleri buraya yazın. Herkes kendi adına ayrı işaretler.</li>`:`<li class="empty"><b>Haftalık programınız boş</b>Üstten bir gün seçin, alttaki kutuya görevinizi yazıp “+”ya basın. Örneğin Pazartesi: “30 dk kitap okuma” ya da “Psikolog 2 saat”; süreyi kendim ayırırım. Görevler her hafta kendiliğinden tekrar eder; her hafta yeniden işaretlersiniz.</li>`;
 
 function openTask(t,day){
   editTask=t?t.id:null;$('tTitle').textContent=t?'Görevi düzenle':'Yeni görev';$('tErr').hidden=true;$('tDel').hidden=!t;
-  $('tName').value=t?t.name:'';$('tDay').value=String(t?t.day:(day??(wOff===0?todayIdx():0)));
+  $('tName').value=t?t.name:'';$('tDay').value=String(t?t.day:(day??(selDay??(wOff===0?todayIdx():0))));
   const m=t?Number(t.mins)||0:0;
   if(m&&m%60===0){$('tDur').value=m/60;$('tUnit').value='sa'}else{$('tDur').value=m||'';$('tUnit').value='dk'}
   $('tWho').innerHTML=whoOpts(t?t.who:(isP(scope)?scope:''));
@@ -1179,7 +1191,7 @@ $('tList').addEventListener('change',e=>{const c=e.target.closest('input[data-ta
 applyTabs();
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;openAdd=null;for(const x of $('tabs').children)x.classList.toggle('on',x===b);render()});
 $('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;scope=b.dataset.s;openAdd=null;plan=null;renderPlan();render()});
-$('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-sd]');if(!b)return;const el=$('day-'+b.dataset.sd);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-sd]');if(!b)return;selDay=Number(b.dataset.sd);openAdd=null;render()});
 $('view').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;openAdd=null;for(const x of $('view').children)x.classList.toggle('on',x===b);render()});
 $('week').addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;wOff+=Number(b.dataset.w);if(tab==='rapor')rDay=wOff===0?todayIdx():6;render()});
 $('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filter=b.dataset.f;render()});
