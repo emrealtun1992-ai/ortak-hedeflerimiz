@@ -222,6 +222,7 @@ textarea{font:inherit;font-size:16px;border-radius:12px;border:2px solid var(--l
 textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .plan{background:var(--card);border-radius:18px;padding:14px;display:grid;gap:10px}
 .plan h3{margin:0;font-size:18px;font-weight:900}
+.chks .oth{align-self:center;font-size:13px;font-weight:800;color:var(--mute);background:var(--track);border-radius:99px;padding:3px 8px}
 .dquick button,.durq button{background:var(--track);border-radius:999px}
 .tgl{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;color:var(--ink)}.tgl input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--band)}
 .dchips{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
@@ -430,9 +431,12 @@ const todayIdx=()=>(new Date().getDay()+6)%7;
 const monday=off=>{const t=new Date();const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-todayIdx()+off*7);return d};
 
 const EMO=['🙂','😎','🦁','🐻','🦊','🐼','🌸','🌙','⭐','🔥','🌿','⚡','🎯','📚','🏃','☕'];
-const COLS=[['#e8533f','Mercan'],['#3d6fd8','Mavi'],['#0f9d8a','Turkuaz'],['#e08a14','Turuncu'],['#d6457a','Pembe'],['#7a4fc4','Mor'],['#4a5560','Gri']];
-let look={ea:'',eb:'',ca:'#e8533f',cb:'#3d6fd8'};
-let names={a:'',b:''},sCol=null,aiSumCtl=null;
+const COLS=[['#e8533f','Mercan'],['#3d6fd8','Mavi'],['#0f9d8a','Turkuaz'],['#e08a14','Turuncu'],['#d6457a','Pembe'],['#7a4fc4','Mor'],['#2e8b57','Yeşil'],['#4a5560','Gri']];
+/* Kişi slotları (grup en çok 8 kişi). 'g' yok: CSS sınıfıyla çakışır. */
+const SL=['a','b','c','d','e','f','h','k'];
+const DEFC=['#e8533f','#3d6fd8','#0f9d8a','#e08a14','#d6457a','#7a4fc4','#2e8b57','#4a5560'];
+let look=Object.fromEntries(SL.flatMap((k,i)=>[['e'+k,''],['c'+k,DEFC[i]]]));
+let names=Object.fromEntries(SL.map(k=>[k,''])),sCol=null,aiSumCtl=null;
 let wCol=null,weekly=[],plan=null,aiCtl=null,sampleFn=null;
 const ME=()=>AppStore.cloud?AppStore.me:null;
 const stats=new Map();let statsBusy=new Set(),statsTimer=null;
@@ -445,7 +449,7 @@ function statFor(p,key,day){
   return {tot,dn,m,tm,p:tot?Math.round(dn/tot*100):0};
 }
 let scope='all',books=[],bCol=null,editBook=null,openBook=null;
-const isP=x=>x==='a'||x==='b';
+const isP=x=>SL.includes(x);
 const inScope=x=>scope==='all'||(scope===''?!isP(x.who):x.who===scope);
 let rDay=null,tab='program',view='kart',wOff=0,db=null,gCol=null,tCol=null,goals=[],tasks=[],filter='hepsi',canWrite=true;
 let editId=null,editTask=null,openAdd=null,undo=null,tTimer=null,loaded={g:false,t:false};
@@ -460,12 +464,12 @@ function weekInfo(){
   const m=monday(wOff),key=ymd(m),dates=DAYS.map((_,i)=>new Date(m.getFullYear(),m.getMonth(),m.getDate()+i));
   return {key,dates};
 }
-const people=()=>{const r=['a','b'].filter(k=>names[k]);return r.length?r:['_']};
+const people=()=>{const r=SL.filter(k=>names[k]);return r.length?r:['_']};
 const pname=p=>p==='_'?'Ortak':names[p]||'';
-const slots=t=>(t.who==='a'||t.who==='b')&&people().includes(t.who)?[t.who]:people();
+const slots=t=>isP(t.who)&&people().includes(t.who)?[t.who]:people();
 const doneBy=(t,key,p)=>{const v=t.done&&t.done[key];if(v===true)return true;return !!(v&&typeof v==='object'&&v[p])};
 const isDone=(t,key)=>slots(t).every(p=>doneBy(t,key,p));
-const whoTag=t=>(t.who==='a'||t.who==='b')?(names[t.who]||''):(t.who||'');
+const whoTag=t=>isP(t.who)?(names[t.who]||''):(t.who||'');
 function slotStat(list,key,p){let tot=0,dn=0,m=0,tm=0;for(const t of list)for(const q of slots(t)){if(p&&q!==p)continue;tot++;tm+=Number(t.mins)||0;if(doneBy(t,key,q)){dn++;m+=Number(t.mins)||0}}return {tot,dn,m,tm,p:tot?Math.round(dn/tot*100):0}}
 function renderProgram(){
   const {key,dates}=weekInfo(),e=dates[6];
@@ -499,7 +503,7 @@ function renderProgram(){
       <div class="top"><div><h3>${DAYS[i]}${i===tIdx?' <span class="tag">Bugün</span>':''}</h3><span class="chip">${dates[i].getDate()} ${MONTHS[dates[i].getMonth()]}${ts.length?' · '+d+'/'+D.tot+' yapıldı':''}</span></div>${ts.length?`<div class="pct">%${dp}</div>`:''}</div>
       ${ts.length?`<div class="bar"><i style="width:${dp}%"></i></div>`:''}
       <div class="tasks">${ts.map(t=>{const ok=isDone(t,key);return `<div class="task${ok?' ok':''}" data-id="${esc(t.id)}">
-        <div class="chks">${slots(t).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}</div>
+        <div class="chks">${(ME()&&slots(t).length>2&&slots(t).includes(ME())?[ME()]:slots(t)).map(q=>{const y=doneBy(t,key,q);return `<button type="button" class="chk${y?' y':''}${ME()&&q!==ME()?' ro':''}" data-a="tog" data-p="${q}" aria-pressed="${y}" aria-label="${q==='_'?'':esc(pname(q))+': '}${esc(t.name)} yapıldı" title="${esc(pname(q))}">${y?'✓':q==='_'?'':esc(pIcon(q))}</button>`}).join('')}${ME()&&slots(t).length>2&&slots(t).includes(ME())?`<span class="oth" title="${esc(slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).map(pname).join(', '))}">+${slots(t).filter(q=>q!==ME()&&doneBy(t,key,q)).length}/${slots(t).length-1}</span>`:''}</div>
         <div class="tx"><b>${esc(t.name)}</b>${t.goal&&weekly.find(w=>w.id===t.goal)?`<span class="tag">hedef</span>`:''}${whoTag(t)?`<span class="tag">${esc(whoTag(t))}</span>`:''}${t.mins?`<small>${esc(dur(t.mins))}</small>`:''}</div>
         ${canWrite?'<button type="button" class="ed" data-a="tedit">Düzenle</button>':''}</div>`}).join('')}</div>
       ${canWrite?`<div class="qa"><input data-day="${i}" class="qin" maxlength="80" placeholder="Görev yazın, örn. 30 dk kitap okuma" aria-label="${DAYS[i]} için yeni görev" enterkeyhint="done"><button type="button" class="pri" data-a="qadd" data-day="${i}">Ekle</button></div>`:''}
@@ -618,7 +622,7 @@ Dilekleri: """${wish}"""
 Programlarında zaten olan görevler:
 ${existing}
 
-Bu dileğe göre uygulanabilir bir haftalık rutin hazırla (rutin ${names.a&&names.b?names.a+' ve '+names.b:'grup'} tarafından birlikte ya da ayrı yapılabilir). Dilekte gün sayısı ya da süre belirtilmişse ona tam uy. Mevcut görevlerin yoğun olduğu günlere fazla yük bindirme, dinlenme günleri bırak. Görev adları kısa (en çok 4 kelime) ve Türkçe olsun. Kitap gibi sayı hedeflerinde, hedefe ulaştıracak günlük okuma seansları planla.
+Bu dileğe göre uygulanabilir bir haftalık rutin hazırla (rutin ${people()[0]!=='_'?people().map(p=>names[p]).join(', '):'grup'} tarafından birlikte ya da ayrı yapılabilir). Dilekte gün sayısı ya da süre belirtilmişse ona tam uy. Mevcut görevlerin yoğun olduğu günlere fazla yük bindirme, dinlenme günleri bırak. Görev adları kısa (en çok 4 kelime) ve Türkçe olsun. Kitap gibi sayı hedeflerinde, hedefe ulaştıracak günlük okuma seansları planla.
 Yalnızca şu biçimde JSON döndür, başka metin yazma:
 {"goal":"kısa hedef adı","target":3,"note":"bir-iki cümlelik Türkçe açıklama","tasks":[{"day":0,"name":"Spor","mins":120}]}
 day: 0=Pazartesi, 1=Salı, 2=Çarşamba, 3=Perşembe, 4=Cuma, 5=Cumartesi, 6=Pazar. mins: dakika (tam sayı). target: hedefin o hafta tutmuş sayılması için yapılması gereken görev sayısı (genelde görev sayısı).`;
@@ -692,13 +696,15 @@ $('plan').addEventListener('click',async e=>{
 const whoOpts=cur=>{const ps0=people();if(ps0[0]==='_')return '<option value="">Ortak (herkes)</option>';const ps=ME()?ps0.filter(p=>p===ME()):ps0;
   return `<option value=""${!cur?' selected':''}>${'Ortak (herkes)'}</option>`+ps.map(p=>`<option value="${p}"${cur===p?' selected':''}>Sadece ${esc(names[p])}</option>`).join('')};
 let peopleEdit=false;
-const pIcon=p=>(p==='a'?look.ea:p==='b'?look.eb:'')||(names[p]||'?').charAt(0).toLocaleUpperCase('tr');
-function applyLook(){const r=document.documentElement.style;r.setProperty('--pa',look.ca);r.setProperty('--pb',look.cb)}
+const pIcon=p=>(isP(p)?look['e'+p]:'')||(names[p]||'?').charAt(0).toLocaleUpperCase('tr');
+function applyLook(){const r=document.documentElement.style;for(const k of SL)r.setProperty('--p'+k,look['c'+k]);
+  let st=$('pStyle');if(!st){st=document.createElement('style');st.id='pStyle';document.head.appendChild(st);
+    st.textContent=SL.slice(2).map(k=>`.ppl .${k} i{color:var(--p${k})}.seg .${k} .dot2{background:var(--p${k})}.bk.${k} .cover{background:var(--p${k})}.mlist .${k} .av{background:var(--p${k})}.chk[data-p=${k}]{border-color:color-mix(in srgb,var(--p${k}) 45%,transparent);color:var(--p${k})}.chk[data-p=${k}].y{background:var(--p${k});border-color:var(--p${k});color:#fff}`).join('')}}
 const emoSel=(id,cur)=>`<select id="${id}" aria-label="Simge"><option value="">Baş harf</option>${EMO.map(e=>`<option${e===cur?' selected':''}>${e}</option>`).join('')}</select>`;
 const colSel=(id,cur)=>`<select id="${id}" aria-label="Renk">${COLS.map(c=>`<option value="${c[0]}"${c[0]===cur?' selected':''}>${c[1]}</option>`).join('')}</select>`;
 function renderPeople(){
-  const set=names.a||names.b;
-  if(set&&!peopleEdit){$('people').innerHTML=names.a&&names.b||!canWrite?'':ME()?`<div class="pline">Birini davet edin: Ayarlar’daki grup kodunu gönderin.</div>`:`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">İkinci kişiyi ekleyin</button></div>`;return}
+  const set=people()[0]!=='_';
+  if(set&&!peopleEdit){$('people').innerHTML=people().length>1||!canWrite?'':ME()?`<div class="pline">Birini davet edin: Ayarlar’daki grup kodunu gönderin.</div>`:`<div class="pline">Birlikte mi kullanacaksınız?<button type="button" id="pEditN">İkinci kişiyi ekleyin</button></div>`;return}
   if(!canWrite){$('people').innerHTML='';return}
   const mine=ME();
   if(mine){$('people').innerHTML=`<div class="pcard"><b>Sizin profiliniz</b><span class="note" style="margin:0">Adınızı, simgenizi ve renginizi seçin. Gruptaki diğer kişi kendi profilini kendi telefonundan düzenler.</span>
@@ -1038,7 +1044,8 @@ function onboarding(){
     const done=async(name,slot)=>{
       const pref=AppStore.db.collection('settings').doc('people');
       const snap=await getOnce(pref);const cur=snap.exists?snap.data():{a:'',b:''};
-      if(name){if(AppStore.cloud&&(slot==='a'||slot==='b'))cur[slot]=name;else if(slot==='a'&&!cur.a)cur.a=name;else if(slot==='b'||cur.a){if(!cur.b&&cur.a!==name)cur.b=name}else cur.a=name;
+      if(name&&AppStore.cloud&&isP(slot)){try{await pref.update({[slot]:name})}catch(e){await pref.set({...cur,[slot]:name}).catch(()=>{})}$('onb').hidden=true;resolve();return}
+      if(name){if(false);else if(slot==='a'&&!cur.a)cur.a=name;else if(slot==='b'||cur.a){if(!cur.b&&cur.a!==name)cur.b=name}else cur.a=name;
         if(cur.a!==(snap.exists?snap.data().a:'')||cur.b!==(snap.exists?snap.data().b:''))await pref.set({...cur,a:cur.a||'',b:cur.b||''}).catch(()=>{})}
       $('onb').hidden=true;resolve();
     };
@@ -1063,7 +1070,7 @@ function onboarding(){
       if(!name){$('oName2').focus();return}
       $('oJoin').disabled=true;onbErr('');
       try{await AppStore.joinGroup(code);await done(name,AppStore.me||'b')}
-      catch(e){console.error(e);onbErr(/bulunamadi/.test(String(e&&e.message))?'Bu kodla bir grup bulunamadı. Kodu kontrol edin.':'Katılamadınız. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
+      catch(e){console.error(e);onbErr(/bulunamadi/.test(String(e&&e.message))?'Bu kodla bir grup bulunamadı. Kodu kontrol edin.':/dolu/.test(String(e&&e.message))?'Bu grup dolu (en fazla 8 kişi).':'Katılamadınız. İnternet bağlantınızı kontrol edip tekrar deneyin.')}
       finally{$('oJoin').disabled=false}
     };
   });
@@ -1083,7 +1090,7 @@ async function renderMembers(){
   let ms=[];try{ms=await AppStore.members()}catch(e){$('mList').innerHTML='';$('mNote').textContent='Üye listesi şu an alınamadı.';return}
   const owner=ms.some(m=>m.me&&m.role==='owner');
   $('mList').innerHTML=ms.map(m=>`<li class="${esc(m.slot)}"><span class="av">${esc(isP(m.slot)?pIcon(m.slot):'?')}</span><span class="nm">${esc(isP(m.slot)?names[m.slot]||'İsimsiz':'Üye')}${m.me?' (siz)':''}<small>${m.role==='owner'?'Grup sahibi':'Üye'}</small></span>${owner&&!m.me?`<button type="button" data-rm="${esc(m.user_id)}" data-slot="${esc(m.slot)}">${rmArm===m.user_id?'Emin misiniz?':'Gruptan çıkar'}</button>`:''}</li>`).join('');
-  $('mNote').textContent=owner?(ms.length<2?'Davet ettiğiniz kişi grup koduyla katılınca burada görünür.':'Çıkardığınız kişinin kişisel görevleri silinir ve grup kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
+  $('mNote').textContent=owner?(ms.length<2?'Davet ettiğiniz kişiler grup koduyla katılınca burada görünür. Grup en fazla 8 kişi olabilir.':'Çıkardığınız kişinin kişisel görevleri silinir ve grup kodu yenilenir; ortak görevler kalır.'):'Üyeleri yalnızca grup sahibi çıkarabilir.';
   $('gNew').hidden=!owner;
 }
 $('mList').addEventListener('click',async e=>{
@@ -1160,8 +1167,8 @@ let scrolled=false;
   bCol.onSnapshot(snap=>{books=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id}));applyTabs();if(tab==='kitap'){const a=document.activeElement;if(!(a&&(a.classList.contains('bnote')||a.classList.contains('bpg'))))renderBooks()}},()=>{});
   wCol.onSnapshot(snap=>{weekly=snap.docs.filter(d=>d.exists).map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.created||0)-(b.created||0));if(tab==='program'){renderWeekly();renderSummary()}},()=>{});
   sCol=db.collection('settings');
-  sCol.doc('people').onSnapshot(snap=>{const d=snap.exists?snap.data():{};names={a:String(d.a||''),b:String(d.b||'')};
-    const okc=c=>/^#[0-9a-fA-F]{6}$/.test(String(c||''));look={ea:EMO.includes(d.ea)?d.ea:'',eb:EMO.includes(d.eb)?d.eb:'',ca:okc(d.ca)?d.ca:'#e8533f',cb:okc(d.cb)?d.cb:'#3d6fd8'};applyLook();if(snap.exists||!snap.metadata.fromCache){renderPeople();render()}},()=>{});
+  sCol.doc('people').onSnapshot(snap=>{const d=snap.exists?snap.data():{};names=Object.fromEntries(SL.map(k=>[k,String(d[k]||'')]));
+    const okc=c=>/^#[0-9a-fA-F]{6}$/.test(String(c||''));look=Object.fromEntries(SL.flatMap((k,i)=>[['e'+k,EMO.includes(d['e'+k])?d['e'+k]:''],['c'+k,okc(d['c'+k])?d['c'+k]:DEFC[i]]]));applyLook();if(snap.exists||!snap.metadata.fromCache){renderPeople();render()}},()=>{});
   const ready=()=>{if(loaded.g&&loaded.t){clearTimeout(t);status(AppStore.cloud?'Yaptığınız her değişiklik ikinizin telefonunda da anında görünür.':'Veriler bu telefonda saklanıyor.')}};
   const typing=()=>document.activeElement&&document.activeElement.id==='qIn';
   const keepRender=()=>{const a=document.activeElement,q=a&&a.classList.contains('qin')?{d:a.dataset.day,v:a.value,p:a.selectionStart}:null;

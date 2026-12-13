@@ -1,5 +1,5 @@
 -- Gizlilik ve üye yönetimi. schema.sql ve notifications.sql'den sonra çalıştırın.
--- * Her üyenin bir "slot"u vardır: grubu kuran 'a' (sahip), katılan 'b'. Grup en çok 2 kişiliktir.
+-- * Her üyenin bir "slot"u vardır: grubu kuran 'a' (sahip), katılan 'b'. Grup en çok 2 kişiliktir (members8.sql ile 8'e çıkar).
 -- * Kişisel kayıtlar (data.who = 'a' ya da 'b') yalnızca o kişiye görünür. Ortak kayıtlar herkese.
 -- * Diğer kişinin yalnızca başarı oranları group_week_stats() ile görülür (görev adları değil).
 -- * Sahip üye çıkarabilir ve aile kodunu yenileyebilir.

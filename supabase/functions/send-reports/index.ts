@@ -37,8 +37,9 @@ function build(items: { col: string; id: string; data: any }[], person: string, 
   const tasks: Task[] = items.filter((i) => i.col === "tasks").map((i) => ({ ...i.data, id: i.id }));
   const goals = items.filter((i) => i.col === "weekly").map((i) => ({ ...i.data, id: i.id }));
   const ppl = items.find((i) => i.col === "settings" && i.id === "people")?.data || {};
-  let people = ["a", "b"].filter((k) => ppl[k]); if (!people.length) people = ["_"];
-  const slots = (t: Task) => ((t.who === "a" || t.who === "b") && people.includes(t.who) ? [t.who] : people);
+  const SL = ["a", "b", "c", "d", "e", "f", "h", "k"];
+  let people = SL.filter((k) => ppl[k]); if (!people.length) people = ["_"];
+  const slots = (t: Task) => (SL.includes(t.who) && people.includes(t.who) ? [t.who] : people);
   const doneBy = (t: Task, p: string) => { const v: any = t.done?.[L.weekKey]; return v === true || !!(v && typeof v === "object" && v[p]); };
   const who = person && people.includes(person) ? [person] : people;
   const stat = (list: Task[]) => { let tot = 0, dn = 0, m = 0; const left: string[] = [];
